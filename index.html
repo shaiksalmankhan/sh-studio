@@ -1,0 +1,3509 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>.SH Studio — Offline Shell Script Viewer &amp; Modifier</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1c2128;
+      --surface-3: #21262d;
+      --inset: #010409;
+      --border: #30363d;
+      --border-muted: #21262d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --primary: #2f81f7;
+      --primary-hover: #58a6ff;
+      --success: #238636;
+      --success-hover: #2ea043;
+      --success-text: #3fb950;
+      --warn: #d29922;
+      --warn-bg: rgba(210, 153, 34, 0.14);
+      --danger: #f85149;
+      --danger-bg: rgba(248, 81, 73, 0.14);
+      --purple: #a371f7;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --shadow: 0 8px 24px rgba(1, 4, 9, 0.45);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #f6f8fa;
+      --surface-3: #eaeef2;
+      --inset: #eef1f4;
+      --border: #d0d7de;
+      --border-muted: #d8dee4;
+      --text: #1f2328;
+      --text-muted: #59636e;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --success: #1f883d;
+      --success-hover: #1a7f37;
+      --success-text: #1a7f37;
+      --warn: #9a6700;
+      --warn-bg: rgba(154, 103, 0, 0.12);
+      --danger: #cf222e;
+      --danger-bg: rgba(207, 34, 46, 0.1);
+      --purple: #8250df;
+      --shadow: 0 8px 24px rgba(31, 35, 40, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (max-width: 860px) {
+      body { overflow: auto; }
+    }
+
+    /* Buttons */
+    button, .btn {
+      font-family: inherit;
+      font-size: 0.81rem;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text);
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    button:hover:not(:disabled), .btn:hover { background: var(--border-muted); border-color: var(--text-muted); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    button.success { background: var(--success); border-color: var(--success); color: #fff; }
+    button.success:hover:not(:disabled) { background: var(--success-hover); border-color: var(--success-hover); }
+    button.danger { color: var(--danger); border-color: transparent; background: transparent; }
+    button.danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger); }
+    button.ghost { background: transparent; border-color: transparent; }
+    button.ghost:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border); }
+    button.sm { font-size: 0.75rem; padding: 4px 8px; }
+    button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    input[type="text"], input[type="search"], select, textarea {
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: var(--text);
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="search"]:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    /* Top Header */
+    .topbar {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #238636, #2f81f7);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.2;
+    }
+
+    .pill {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text-muted);
+    }
+    .pill.dirty {
+      color: var(--warn);
+      border-color: var(--warn);
+      background: var(--warn-bg);
+    }
+    .pill.ok {
+      color: var(--success-text);
+      border-color: rgba(63, 185, 80, 0.45);
+      background: rgba(63, 185, 80, 0.12);
+    }
+    .pill.err {
+      color: var(--danger);
+      border-color: rgba(248, 81, 73, 0.45);
+      background: var(--danger-bg);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* App Shell */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 860px) {
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: 360px;
+      }
+    }
+
+    .sidebar-top {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sidebar-search {
+      width: 100%;
+      font-size: 0.79rem;
+      padding: 5px 8px;
+    }
+
+    .sidebar-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 6px 16px;
+    }
+
+    .nav-group {
+      margin-bottom: 12px;
+    }
+
+    .nav-group-title {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      margin-bottom: 2px;
+    }
+    .nav-item:hover { background: var(--surface-3); border-color: transparent; }
+    .nav-item.active {
+      background: rgba(47, 129, 247, 0.16);
+      border-color: rgba(47, 129, 247, 0.45);
+      color: var(--text);
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+    .ic-img { background: rgba(63, 185, 80, 0.18); color: var(--success-text); }
+    .ic-md { background: rgba(47, 129, 247, 0.18); color: var(--primary-hover); }
+    .ic-html { background: rgba(248, 81, 73, 0.16); color: var(--danger); }
+    .ic-cfg { background: rgba(163, 113, 247, 0.18); color: var(--purple); }
+    .ic-sh { background: rgba(210, 153, 34, 0.18); color: var(--warn); }
+
+    .nav-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-meta {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .dot-mod {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--warn);
+      flex-shrink: 0;
+    }
+
+    .sidebar-drop-hint {
+      margin: 8px;
+      padding: 10px 8px;
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Main Panel */
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .pane-toolbar {
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pane-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .pane-path-input {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      min-width: 210px;
+      max-width: 340px;
+    }
+
+    .pane-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--inset);
+    }
+    .seg-group button {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+    }
+    .seg-group button + button { border-left: 1px solid var(--border); }
+    .seg-group button.active { background: var(--primary); color: #fff; }
+
+    .pane-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
+    }
+
+    /* Empty / Landing State */
+    .landing {
+      height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      gap: 20px;
+    }
+
+    .dropzone-big {
+      width: 100%;
+      max-width: 680px;
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 36px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    }
+    .dropzone-big:hover, .dropzone-big.dragover {
+      border-color: var(--primary);
+      background: rgba(47, 129, 247, 0.08);
+    }
+    .dropzone-big h2 { font-size: 1.25rem; margin: 10px 0 6px; }
+    .dropzone-big p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px; }
+
+    .landing-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .feature-grid {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) { .feature-grid { grid-template-columns: 1fr; } }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .feature-card strong { font-size: 0.84rem; display: block; margin-bottom: 4px; }
+    .feature-card span { font-size: 0.76rem; color: var(--text-muted); }
+
+    /* Split Editor / Preview */
+    .split-view {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 100%;
+      min-height: 460px;
+    }
+    .split-view.mode-edit { grid-template-columns: 1fr; }
+    .split-view.mode-edit .preview-col { display: none; }
+    .split-view.mode-preview { grid-template-columns: 1fr; }
+    .split-view.mode-preview .editor-col { display: none; }
+
+    @media (max-width: 980px) {
+      .split-view { grid-template-columns: 1fr; height: auto; }
+      .editor-col, .preview-col { min-height: 360px; }
+    }
+
+    .editor-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .code-editor {
+      flex: 1;
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      padding: 14px;
+      background: var(--inset);
+      color: var(--text);
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+    .code-editor.wrap { white-space: pre-wrap; word-break: break-word; }
+
+    .editor-status {
+      flex-shrink: 0;
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+    }
+
+    .preview-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg);
+    }
+
+    .preview-bar {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .preview-stage {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .preview-canvas {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: auto;
+    }
+
+    .bg-checker {
+      background-color: #21262d;
+      background-image:
+        linear-gradient(45deg, #2d333b 25%, transparent 25%),
+        linear-gradient(-45deg, #2d333b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2d333b 75%),
+        linear-gradient(-45deg, transparent 75%, #2d333b 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    .bg-dark { background: #0d1117; }
+    .bg-light { background: #ffffff; }
+
+    .preview-canvas img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .preview-iframe {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      border: none;
+      background: #0d1117;
+      min-height: 400px;
+    }
+
+    /* Color Swatches Bar for SVGs */
+    .swatch-panel {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .swatch-header {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .swatch-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+    .swatch-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 6px 2px 3px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--inset);
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--text);
+    }
+    .swatch-chip input[type="color"] {
+      width: 18px;
+      height: 18px;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    /* Binary image manager */
+    .img-binary-box {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .info-card h3 { font-size: 0.9rem; margin-bottom: 8px; }
+    .meta-kv {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 6px 10px;
+      font-size: 0.8rem;
+    }
+    .meta-kv span:nth-child(odd) { color: var(--text-muted); }
+    .meta-kv span:nth-child(even) { font-family: var(--font-mono); word-break: break-all; }
+
+    /* Content Views (Variables, Overview, Diff) */
+    .panel-pad {
+      padding: 18px 20px 36px;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-card .lbl { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-card .val { font-size: 1.45rem; font-weight: 700; margin-top: 2px; font-family: var(--font-mono); }
+
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .asset-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.12s, transform 0.12s;
+    }
+    .asset-tile:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .asset-thumb {
+      height: 118px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow: hidden;
+      background: var(--inset);
+      border-bottom: 1px solid var(--border);
+    }
+    .asset-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .asset-tile-body {
+      padding: 9px 11px;
+      font-size: 0.79rem;
+    }
+    .asset-tile-body strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .asset-tile-body span { font-size: 0.71rem; color: var(--text-muted); }
+
+    .var-row {
+      display: grid;
+      grid-template-columns: 200px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 680px) { .var-row { grid-template-columns: 1fr; } }
+    .var-name {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--purple);
+      word-break: break-all;
+    }
+
+    /* Diff view */
+    .diff-box {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: var(--inset);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 540px;
+    }
+    .diff-line {
+      padding: 1px 10px;
+      white-space: pre;
+      display: flex;
+      gap: 10px;
+    }
+    .diff-line.add { background: rgba(46, 160, 67, 0.16); color: #7ee787; }
+    .diff-line.del { background: rgba(248, 81, 73, 0.16); color: #ffa198; }
+    .diff-line.ctx { color: var(--text-muted); }
+    .diff-ln { opacity: 0.55; min-width: 34px; text-align: right; user-select: none; }
+
+    /* Lint alerts */
+    .lint-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .lint-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .lint-item.ok { background: rgba(63, 185, 80, 0.1); border-color: rgba(63, 185, 80, 0.4); }
+    .lint-item.warn { background: var(--warn-bg); border-color: rgba(210, 153, 34, 0.5); }
+    .lint-item.err { background: var(--danger-bg); border-color: rgba(248, 81, 73, 0.5); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(1, 4, 9, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal.wide { max-width: 820px; }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-header h3 { font-size: 0.98rem; font-weight: 700; }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+    .field small { font-size: 0.72rem; color: var(--text-muted); }
+
+    .tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .tpl-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--surface-2);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .tpl-card:hover { border-color: var(--primary); background: rgba(47, 129, 247, 0.08); }
+    .tpl-card strong { font-size: 0.84rem; }
+    .tpl-card span { font-size: 0.73rem; color: var(--text-muted); }
+    .tpl-card code { font-family: var(--font-mono); font-size: 0.7rem; color: var(--success-text); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 15px; height: 15px; accent-color: var(--primary); }
+
+    /* Global drag overlay */
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 17, 23, 0.82);
+      border: 4px dashed var(--primary);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+      pointer-events: none;
+      color: #fff;
+    }
+    .drag-overlay.show { display: flex; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+      z-index: 300;
+      box-shadow: var(--shadow);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">.sh</div>
+      <div class="brand-text">
+        <h1>
+          .SH Studio
+          <span id="statusPill" class="pill">No file loaded</span>
+        </h1>
+        <div class="brand-sub" id="subInfo">Offline Shell Script Viewer &amp; Modifier • Images, SVGs, Templates &amp; Clean Export</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="openShBtn" type="button" title="Open a .sh file">Open .sh</button>
+      <button id="pasteShBtn" type="button" title="Paste raw .sh script">Paste</button>
+      <button id="loadDemoBtn" type="button" title="Load demo GitHub profile generator script">Load Demo</button>
+      <div class="sep"></div>
+      <button id="undoBtn" type="button" title="Undo (Ctrl+Z)" disabled>Undo</button>
+      <button id="redoBtn" type="button" title="Redo (Ctrl+Y)" disabled>Redo</button>
+      <button id="findBtn" type="button" title="Find &amp; Replace across script" disabled>Find / Replace</button>
+      <button id="addTplBtn" type="button" title="Add file from template">+ Template</button>
+      <div class="sep"></div>
+      <button id="exportBtn" type="button" class="success" disabled>Export .sh</button>
+      <button id="themeBtn" type="button" title="Toggle Dark/Light Theme">Light</button>
+    </div>
+  </header>
+
+  <input id="shFileInput" type="file" accept=".sh,.bash,.zsh,text/x-shellscript,text/plain" hidden />
+  <input id="addFilesInput" type="file" multiple accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.ico,.md,.html,.htm,.txt,.json,.yml,.yaml,.xml,.css,.js,.py,.sh,.csv,.gitignore" hidden />
+  <input id="replaceImgInput" type="file" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.ico,image/*" hidden />
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <input id="sidebarSearch" class="sidebar-search" type="search" placeholder="Filter files &amp; sections..." />
+        <div class="sidebar-btns">
+          <button id="addAssetBtn" type="button" class="sm">+ Add File/Img</button>
+          <button id="newCustomBtn" type="button" class="sm">+ New Empty</button>
+        </div>
+      </div>
+      <div class="sidebar-scroll" id="sidebarList"></div>
+      <div class="sidebar-drop-hint">
+        Drop a <strong>.sh</strong> to open it, or drop <strong>images / SVGs / templates</strong> to add them.
+      </div>
+    </aside>
+
+    <main class="main-pane" id="mainPane"></main>
+  </div>
+
+  <div id="dragOverlay" class="drag-overlay">
+    <strong style="font-size:1.3rem;">Drop to Import</strong>
+    <span id="dragOverlaySub" style="font-size:0.9rem;opacity:0.85;">.sh scripts open in the studio • images &amp; docs are added into the bundle</span>
+  </div>
+
+  <!-- Paste Raw .sh Modal -->
+  <div id="pasteModal" class="modal-backdrop">
+    <div class="modal wide">
+      <div class="modal-header">
+        <h3>Paste Raw .sh Script</h3>
+        <button type="button" class="ghost sm" data-close="pasteModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="pasteFileName">Script Filename</label>
+          <input id="pasteFileName" type="text" value="script.sh" />
+        </div>
+        <div class="field">
+          <label for="pasteTextarea">Paste bash / shell script contents</label>
+          <textarea id="pasteTextarea" rows="15" style="font-family:var(--font-mono);font-size:0.8rem;" placeholder="#!/usr/bin/env bash&#10;cat > README.md <<'EOF'&#10;# Hello World&#10;EOF"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-close="pasteModal">Cancel</button>
+        <button type="button" class="primary" id="pasteConfirmBtn">Load Script</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Template Library Modal -->
+  <div id="tplModal" class="modal-backdrop">
+    <div class="modal wide">
+      <div class="modal-header">
+        <h3>Add File or Snippet from Template</h3>
+        <button type="button" class="ghost sm" data-close="tplModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field" style="flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label for="tplTitleInput" style="min-width:110px;">Quick Title/Name:</label>
+          <input id="tplTitleInput" type="text" value="My Project" style="flex:1;min-width:160px;" />
+          <label for="tplUserInput" style="min-width:75px;">Handle:</label>
+          <input id="tplUserInput" type="text" value="shaiksalmankhan" style="width:160px;" />
+        </div>
+        <div id="tplGrid" class="tpl-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-close="tplModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Custom File Modal -->
+  <div id="newFileModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Create New Embedded File</h3>
+        <button type="button" class="ghost sm" data-close="newFileModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="newFilePath">File Path (inside output folder)</label>
+          <input id="newFilePath" type="text" placeholder="e.g. assets/logo.svg or docs/notes.md" />
+          <small>Subfolders like <code>assets/</code> will automatically be created with <code>mkdir -p</code> on export.</small>
+        </div>
+        <div class="field">
+          <label for="newFileDelim">Heredoc Delimiter</label>
+          <select id="newFileDelim">
+            <option value="EOF" selected>'EOF' (literal — recommended, no $var expansion)</option>
+            <option value="END_FILE">'END_FILE' (literal — useful if content contains EOF)</option>
+            <option value="EOF_UNQUOTED">EOF (unquoted — allows $VAR shell expansion)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-close="newFileModal">Cancel</button>
+        <button type="button" class="primary" id="newFileConfirmBtn">Create File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Find & Replace Modal -->
+  <div id="findModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Find &amp; Replace Across .sh</h3>
+        <button type="button" class="ghost sm" data-close="findModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="findQuery">Find text</label>
+          <input id="findQuery" type="text" placeholder="e.g. shaiksalmankhan or #22c55e" />
+        </div>
+        <div class="field">
+          <label for="replaceQuery">Replace with</label>
+          <input id="replaceQuery" type="text" placeholder="New text" />
+        </div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+          <label class="checkbox-row"><input id="findCase" type="checkbox" /> Match case</label>
+          <label class="checkbox-row"><input id="findIncludeBase64" type="checkbox" /> Include script code blocks</label>
+          <span id="findCount" style="font-size:0.78rem;color:var(--text-muted);margin-left:auto;">0 matches</span>
+        </div>
+        <div id="findPreview" style="font-size:0.77rem;color:var(--text-muted);max-height:140px;overflow-y:auto;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-close="findModal">Close</button>
+        <button type="button" class="primary" id="replaceAllBtn">Replace All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export .sh Modal -->
+  <div id="exportModal" class="modal-backdrop">
+    <div class="modal wide">
+      <div class="modal-header">
+        <h3>Export Updated .sh File</h3>
+        <button type="button" class="ghost sm" data-close="exportModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="exportLint" class="lint-list"></div>
+
+        <div class="field">
+          <label for="exportFilename">Output Filename</label>
+          <input id="exportFilename" type="text" value="push-profile-updated.sh" />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label class="checkbox-row"><input id="expShebang" type="checkbox" checked /> Ensure <code>#!/usr/bin/env bash</code> shebang</label>
+          <label class="checkbox-row"><input id="expHeaders" type="checkbox" checked /> Include <code># ---------- path ----------</code> headers</label>
+          <label class="checkbox-row"><input id="expAutoMkdir" type="checkbox" checked /> Auto-add <code>mkdir -p</code> for new subfolders</label>
+          <label class="checkbox-row"><input id="expMacBase64" type="checkbox" /> Cross-platform macOS+Linux <code>base64</code> decode</label>
+        </div>
+
+        <div class="field">
+          <label>Run Command (Linux / macOS / Git Bash)</label>
+          <input id="exportRunCmd" type="text" readonly style="font-family:var(--font-mono);color:var(--success-text);" />
+        </div>
+
+        <div class="field">
+          <label>Preview Generated Output (first 120 lines)</label>
+          <textarea id="exportPreview" rows="10" readonly style="font-family:var(--font-mono);font-size:0.75rem;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="exportPreviewHtmlBtn">Download Preview .html</button>
+        <button type="button" id="exportCopyBtn">Copy Full .sh</button>
+        <button type="button" class="success" id="exportDownloadBtn">Download .sh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Local Files Folder Prompt Modal -->
+  <div id="uploadFolderModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Import Files into .sh Bundle</h3>
+        <button type="button" class="ghost sm" data-close="uploadFolderModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.84rem;color:var(--text-muted);" id="uploadFileSummary"></p>
+        <div class="field">
+          <label for="uploadPrefix">Folder prefix (optional)</label>
+          <input id="uploadPrefix" type="text" value="assets/" placeholder="e.g. assets/ or docs/ or leave empty" />
+          <small>Images default to <code>assets/</code>. Leave blank to place files at the root level.</small>
+        </div>
+        <label class="checkbox-row">
+          <input id="uploadOverwrite" type="checkbox" checked /> Overwrite existing embedded file if path matches
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-close="uploadFolderModal">Cancel</button>
+        <button type="button" class="primary" id="uploadConfirmBtn">Add to Script</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      // Base64-encoded demo script (push-profile.sh) — zero escaping issues
+      const DEMO_SH_B64 = "IyEvdXNyL2Jpbi9lbnYgYmFzaApzZXQgLWV1byBwaXBlZmFpbAoKUkVQT19OQU1FPSJzaGFpa3NhbG1hbmtoYW4iClJFUE9fVVJMPSJodHRwczovL2dpdGh1Yi5jb20vc2hhaWtzYWxtYW5raGFuL3NoYWlrc2FsbWFua2hhbi5naXQiCgpta2RpciAtcCAiJFJFUE9fTkFNRS9hc3NldHMiCmNkICIkUkVQT19OQU1FIgoKIyAtLS0tLS0tLS0tIC5naXRpZ25vcmUgLS0tLS0tLS0tLQpjYXQgPiAuZ2l0aWdub3JlIDw8J0VPRicKLkRTX1N0b3JlClRodW1icy5kYgpFT0YKCiMgLS0tLS0tLS0tLSBhc3NldHMvYmFubmVyLnN2ZyAtLS0tLS0tLS0tCmNhdCA+IGFzc2V0cy9iYW5uZXIuc3ZnIDw8J0VPRicKPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTY4IDE4NiIgd2lkdGg9IjExNjgiIGhlaWdodD0iMTg2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlNhbG1hbiBLaGFuIFNoYWlrIOKAlCBTQVAgRUFNIFBsYW5uZXIgYW5kIE9wZW4gU291cmNlIEJ1aWxkZXIgQmFubmVyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzBkMTcyNCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUwJSIgc3RvcC1jb2xvcj0iIzE0MmIzYyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwZTFjMmIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Imdsb3dMIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMyMmM1NWUiIHN0b3Atb3BhY2l0eT0iMC4yMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMyMmM1NWUiIHN0b3Atb3BhY2l0eT0iMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ2xvd1IiIHgxPSIxIiB5MT0iMCIgeDI9IjAiIHkyPSIwIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzNiODJmNiIgc3RvcC1vcGFjaXR5PSIwLjIyIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzNiODJmNiIgc3RvcC1vcGFjaXR5PSIwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGNsaXBQYXRoIGlkPSJyb3VuZCI+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxMTY4IiBoZWlnaHQ9IjE4NiIgcng9IjE0Ii8+CiAgICA8L2NsaXBQYXRoPgogIDwvZGVmcz4KCiAgPGcgY2xpcC1wYXRoPSJ1cmwoI3JvdW5kKSI+CiAgICA8cmVjdCB3aWR0aD0iMTE2OCIgaGVpZ2h0PSIxODYiIGZpbGw9InVybCgjYmcpIi8+CiAgICA8cmVjdCB3aWR0aD0iMzYwIiBoZWlnaHQ9IjE4NiIgZmlsbD0idXJsKCNnbG93TCkiLz4KICAgIDxyZWN0IHg9IjgwOCIgd2lkdGg9IjM2MCIgaGVpZ2h0PSIxODYiIGZpbGw9InVybCgjZ2xvd1IpIi8+CgogICAgPCEtLSBTdWJ0bGUgdm94ZWwgZ3JpZCBsaW5lcyAtLT4KICAgIDxnIHN0cm9rZT0iIzIyMzY0NyIgc3Ryb2tlLXdpZHRoPSIxIiBvcGFjaXR5PSIwLjQ1Ij4KICAgICAgPGxpbmUgeDE9IjAiIHkxPSI0NiIgeDI9IjExNjgiIHkyPSI0NiIvPgogICAgICA8bGluZSB4MT0iMCIgeTE9IjkyIiB4Mj0iMTE2OCIgeTI9IjkyIi8+CiAgICAgIDxsaW5lIHgxPSIwIiB5MT0iMTM4IiB4Mj0iMTE2OCIgeTI9IjEzOCIvPgogICAgPC9nPgoKICAgIDwhLS0gTGVmdCB2b3hlbCBncmFzcyAmIGRpcnQgYmxvY2tzIC0tPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTAsMTIwKSI+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjIyIiB3aWR0aD0iMTkwIiBoZWlnaHQ9IjQ4IiBmaWxsPSIjNmI0NDIzIi8+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjEwIiB3aWR0aD0iMTkwIiBoZWlnaHQ9IjE2IiBmaWxsPSIjMmVhMDQzIi8+CiAgICAgIDxyZWN0IHg9IjE4IiB5PSI0IiB3aWR0aD0iMjAiIGhlaWdodD0iOCIgcng9IjIiIGZpbGw9IiMzZmI5NTAiLz4KICAgICAgPHJlY3QgeD0iNTIiIHk9IjQiIHdpZHRoPSIyMCIgaGVpZ2h0PSI4IiByeD0iMiIgZmlsbD0iIzNmYjk1MCIvPgogICAgICA8cmVjdCB4PSI4NiIgeT0iNCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSIjM2ZiOTUwIi8+CiAgICAgIDxyZWN0IHg9IjEyMCIgeT0iNCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSIjM2ZiOTUwIi8+CiAgICAgIDxyZWN0IHg9IjE1NCIgeT0iNCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSIjM2ZiOTUwIi8+CiAgICAgIDxyZWN0IHg9IjEyIiB5PSItMTQiIHdpZHRoPSI0NCIgaGVpZ2h0PSIyNCIgZmlsbD0iIzIzODYzNiIvPgogICAgICA8cmVjdCB4PSIxMiIgeT0iLTIwIiB3aWR0aD0iNDQiIGhlaWdodD0iOCIgZmlsbD0iIzNmYjk1MCIvPgogICAgPC9nPgoKICAgIDwhLS0gTGVmdCBmbG9hdGluZyBjb2RlIC8gS1BJIHdpbmRvdyAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEzNSwyOCkiPgogICAgICA8cmVjdCB3aWR0aD0iMTQyIiBoZWlnaHQ9IjkyIiByeD0iOCIgZmlsbD0iIzBkMTExNyIgc3Ryb2tlPSIjMzAzNjNkIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgPGNpcmNsZSBjeD0iMTQiIGN5PSIxNCIgcj0iMy41IiBmaWxsPSIjZjg1MTQ5Ii8+CiAgICAgIDxjaXJjbGUgY3g9IjI2IiBjeT0iMTQiIHI9IjMuNSIgZmlsbD0iI2QyOTkyMiIvPgogICAgICA8Y2lyY2xlIGN4PSIzOCIgY3k9IjE0IiByPSIzLjUiIGZpbGw9IiMzZmI5NTAiLz4KICAgICAgPHJlY3QgeD0iMTQiIHk9IjMwIiB3aWR0aD0iNTIiIGhlaWdodD0iNyIgcng9IjMiIGZpbGw9IiM1OGE2ZmYiLz4KICAgICAgPHJlY3QgeD0iNzIiIHk9IjMwIiB3aWR0aD0iNDYiIGhlaWdodD0iNyIgcng9IjMiIGZpbGw9IiMzZmI5NTAiLz4KICAgICAgPHJlY3QgeD0iMjIiIHk9IjQ1IiB3aWR0aD0iODQiIGhlaWdodD0iNyIgcng9IjMiIGZpbGw9IiNhMzcxZjciLz4KICAgICAgPHJlY3QgeD0iMjIiIHk9IjYwIiB3aWR0aD0iNjAiIGhlaWdodD0iNyIgcng9IjMiIGZpbGw9IiNmMDg4M2UiLz4KICAgICAgPHJlY3QgeD0iMTQiIHk9Ijc1IiB3aWR0aD0iOTYiIGhlaWdodD0iNyIgcng9IjMiIGZpbGw9IiMzZmI5NTAiIG9wYWNpdHk9IjAuOCIvPgogICAgPC9nPgoKICAgIDwhLS0gTGVmdCBmbG9hdGluZyB0ZXJtaW5hbCBjaGlwIC0tPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjkyLDIyKSI+CiAgICAgIDxyZWN0IHdpZHRoPSIzOCIgaGVpZ2h0PSIzNCIgcng9IjciIGZpbGw9IiMxZjZmZWIiIHN0cm9rZT0iIzU4YTZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgICAgPHRleHQgeD0iMTkiIHk9IjIyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBNZW5sbywgbW9ub3NwYWNlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj4mZ3Q7XzwvdGV4dD4KICAgIDwvZz4KCiAgICA8IS0tIENlbnRlciB0aXRsZSAmIHN1YnRpdGxlcyAtLT4KICAgIDx0ZXh0IHg9IjU4NCIgeT0iODgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLCBCbGlua01hY1N5c3RlbUZvbnQsIFNlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM4IiBmb250LXdlaWdodD0iOTAwIiBsZXR0ZXItc3BhY2luZz0iMS4yIiBmaWxsPSIjZmZmZmZmIj5TQUxNQU4gS0hBTiBTSEFJSzwvdGV4dD4KICAgIDx0ZXh0IHg9IjU4NCIgeT0iMTIyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSwgQmxpbmtNYWNTeXN0ZW1Gb250LCBTZWdvZSBVSSwgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzdlZTc4NyI+U0FQIEVBTSBQbGFubmVyIC8gTWFpbnRlbmFuY2UgU2NoZWR1bGVyICYjODIyNjsgRGFzIElzbGFuZCwgVUFFPC90ZXh0PgogICAgPHRleHQgeD0iNTg0IiB5PSIxNDgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLCBCbGlua01hY1N5c3RlbUZvbnQsIFNlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNTAwIiBmaWxsPSIjYjZjOGQ5Ij5Ac2hhaWtzYWxtYW5raGFuICYjODIyNjsgQUROT0MgT2Zmc2hvcmUgJiM4MjI2OyBPcGVuIFNvdXJjZSBCdWlsZGVyPC90ZXh0PgoKICAgIDwhLS0gUmlnaHQgZmxvYXRpbmcgPC8+IGJhZGdlIC0tPgogICAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODM4LDI0KSI+CiAgICAgIDxyZWN0IHdpZHRoPSI0NiIgaGVpZ2h0PSIzNiIgcng9IjciIGZpbGw9IiMxNjY1MzQiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgICAgPHRleHQgeD0iMjMiIHk9IjIzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBNZW5sbywgbW9ub3NwYWNlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZTZlZGYzIj4mbHQ7LyZndDs8L3RleHQ+CiAgICA8L2c+CgogICAgPCEtLSBSaWdodCB2b3hlbCBncmFzcyBibG9ja3MgJiBsYXB0b3AgLS0+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MzAsMTIwKSI+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjIyIiB3aWR0aD0iMjI4IiBoZWlnaHQ9IjQ4IiBmaWxsPSIjNmI0NDIzIi8+CiAgICAgIDxyZWN0IHg9IjAiIHk9IjEwIiB3aWR0aD0iMjI4IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMmVhMDQzIi8+CiAgICAgIDxyZWN0IHg9IjIwIiB5PSI0IiB3aWR0aD0iMjIiIGhlaWdodD0iOCIgcng9IjIiIGZpbGw9IiMzZmI5NTAiLz4KICAgICAgPHJlY3QgeD0iNTgiIHk9IjQiIHdpZHRoPSIyMiIgaGVpZ2h0PSI4IiByeD0iMiIgZmlsbD0iIzNmYjk1MCIvPgogICAgICA8cmVjdCB4PSI5NiIgeT0iNCIgd2lkdGg9IjIyIiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSIjM2ZiOTUwIi8+CiAgICAgIDxyZWN0IHg9IjEzNCIgeT0iNCIgd2lkdGg9IjIyIiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSIjM2ZiOTUwIi8+CiAgICAgIDxyZWN0IHg9IjE3MiIgeT0iNCIgd2lkdGg9IjIyIiBoZWlnaHQ9IjgiIHJ4PSIyIiBmaWxsPSIjM2ZiOTUwIi8+CiAgICAgIDxyZWN0IHg9IjE0IiB5PSItNTgiIHdpZHRoPSI5MCIgaGVpZ2h0PSI1OCIgcng9IjYiIGZpbGw9IiMxNjFiMjIiIHN0cm9rZT0iIzhiOTQ5ZSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgICAgPHJlY3QgeD0iMjQiIHk9Ii00NiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjYiIHJ4PSIyIiBmaWxsPSIjM2ZiOTUwIi8+CiAgICAgIDxyZWN0IHg9IjI0IiB5PSItMzQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2IiByeD0iMiIgZmlsbD0iIzU4YTZmZiIvPgogICAgICA8cmVjdCB4PSIyNCIgeT0iLTIyIiB3aWR0aD0iMzgiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiNmMDg4M2UiLz4KICAgICAgPHBvbHlnb24gcG9pbnRzPSI0LDAgMTE0LDAgMTI0LDEyIC00LDEyIiBmaWxsPSIjMzAzNjNkIiBzdHJva2U9IiM4Yjk0OWUiIHN0cm9rZS13aWR0aD0iMSIvPgogICAgPC9nPgoKICAgIDwhLS0gUmlnaHQgZmxvYXRpbmcgY29kZSBibG9jayAtLT4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwNTYsMzApIj4KICAgICAgPHJlY3Qgd2lkdGg9Ijg0IiBoZWlnaHQ9IjcyIiByeD0iOCIgZmlsbD0iIzBkMTExNyIgc3Ryb2tlPSIjMzAzNjNkIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgPHJlY3QgeD0iMTIiIHk9IjE2IiB3aWR0aD0iNDIiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiM1OGE2ZmYiLz4KICAgICAgPHJlY3QgeD0iMTIiIHk9IjMwIiB3aWR0aD0iNTgiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiMzZmI5NTAiLz4KICAgICAgPHJlY3QgeD0iMTIiIHk9IjQ0IiB3aWR0aD0iMzYiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiNkMjk5MjIiLz4KICAgICAgPHJlY3QgeD0iMTIiIHk9IjU2IiB3aWR0aD0iNTIiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiNhMzcxZjciLz4KICAgIDwvZz4KCiAgICA8cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMTE2NiIgaGVpZ2h0PSIxODQiIHJ4PSIxNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzAzNjNkIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8L2c+Cjwvc3ZnPgpFT0YKCiMgLS0tLS0tLS0tLSBhc3NldHMvYXZhdGFyLnN2ZyAtLS0tLS0tLS0tCmNhdCA+IGFzc2V0cy9hdmF0YXIuc3ZnIDw8J0VPRicKPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNjAgMjYwIiB3aWR0aD0iMjYwIiBoZWlnaHQ9IjI2MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJCbG9ja3kgUm9ibG94LXN0eWxlIGF2YXRhciBob2xkaW5nIGEgVlRUIGZpbGUiPgogIDxkZWZzPgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJ2dHRHbG93IiBjeD0iMC43OCIgY3k9IjAuNDUiIHI9IjAuMzIiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjNGFkZTgwIiBzdG9wLW9wYWNpdHk9IjAuNDgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjNGFkZTgwIiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIyNjAiIGhlaWdodD0iMjYwIiByeD0iMTgiIGZpbGw9IiMxODI4MzMiIHN0cm9rZT0iIzMwMzYzZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjI2MCIgaGVpZ2h0PSIyNjAiIHJ4PSIxOCIgZmlsbD0idXJsKCN2dHRHbG93KSIvPgogIDxlbGxpcHNlIGN4PSIxMjIiIGN5PSIyMzYiIHJ4PSI1NCIgcnk9IjkiIGZpbGw9IiMwZDE1MWMiIG9wYWNpdHk9IjAuNyIvPgogIDxyZWN0IHg9IjkyIiB5PSIxODIiIHdpZHRoPSIyNiIgaGVpZ2h0PSI0NCIgcng9IjQiIGZpbGw9IiMxZjI5MzciLz4KICA8cmVjdCB4PSIxMjYiIHk9IjE4MiIgd2lkdGg9IjI2IiBoZWlnaHQ9IjQ0IiByeD0iNCIgZmlsbD0iIzFmMjkzNyIvPgogIDxyZWN0IHg9Ijg4IiB5PSIyMTgiIHdpZHRoPSIzMiIgaGVpZ2h0PSIxNiIgcng9IjQiIGZpbGw9IiMwZDExMTciLz4KICA8cmVjdCB4PSIxMjQiIHk9IjIxOCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjE2IiByeD0iNCIgZmlsbD0iIzBkMTExNyIvPgogIDxyZWN0IHg9IjYwIiB5PSIxMTQiIHdpZHRoPSIyMiIgaGVpZ2h0PSI1OCIgcng9IjYiIGZpbGw9IiMyMTI2MmQiIHN0cm9rZT0iIzMwMzYzZCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8cmVjdCB4PSI2MCIgeT0iMTY0IiB3aWR0aD0iMjIiIGhlaWdodD0iMTgiIHJ4PSI1IiBmaWxsPSIjZTViODg3Ii8+CiAgPHJlY3QgeD0iODQiIHk9IjEwOCIgd2lkdGg9Ijc2IiBoZWlnaHQ9Ijc4IiByeD0iOCIgZmlsbD0iIzIxMjYyZCIgc3Ryb2tlPSIjMzAzNjNkIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8Y2lyY2xlIGN4PSIxMjIiIGN5PSIxNDgiIHI9IjE4IiBmaWxsPSIjMTY2NTM0IiBzdHJva2U9IiM0YWRlODAiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgPGNpcmNsZSBjeD0iMTIyIiBjeT0iMTQ2IiByPSI3IiBmaWxsPSIjMGQxMTE3Ii8+CiAgPHBhdGggZD0iTTExMiAxNTggQzExNiAxNTIsIDEyOCAxNTIsIDEzMiAxNTgiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIzIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cmVjdCB4PSIxNjIiIHk9IjExNiIgd2lkdGg9IjI2IiBoZWlnaHQ9IjIyIiByeD0iNiIgZmlsbD0iIzIxMjYyZCIgc3Ryb2tlPSIjMzAzNjNkIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxyZWN0IHg9IjE4MCIgeT0iMTE2IiB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHJ4PSI1IiBmaWxsPSIjZTViODg3Ii8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTc4LDQ4KSI+CiAgICA8cmVjdCB3aWR0aD0iNTgiIGhlaWdodD0iNzIiIHJ4PSI3IiBmaWxsPSIjZjBmZGY0IiBzdHJva2U9IiM0YWRlODAiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgICA8cG9seWdvbiBwb2ludHM9IjQwLDAgNTgsMTggNDAsMTgiIGZpbGw9IiM4NmVmYWMiLz4KICAgIDxyZWN0IHg9IjEwIiB5PSIxOCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjUiIHJ4PSIyIiBmaWxsPSIjMjJjNTVlIi8+CiAgICA8cmVjdCB4PSIxMCIgeT0iMjgiIHdpZHRoPSIzNiIgaGVpZ2h0PSI1IiByeD0iMiIgZmlsbD0iIzRhZGU4MCIvPgogICAgPHJlY3QgeD0iNiIgeT0iNDIiIHdpZHRoPSI0NiIgaGVpZ2h0PSIyMCIgcng9IjQiIGZpbGw9IiMxNmEzNGEiLz4KICAgIDx0ZXh0IHg9IjI5IiB5PSI1NyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sIEJsaW5rTWFjU3lzdGVtRm9udCwgU2Vnb2UgVUksIEhlbHZldGljYSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIGZvbnQtd2VpZ2h0PSI4MDAiIGZpbGw9IiNmZmZmZmYiPlZUVDwvdGV4dD4KICA8L2c+CiAgPHJlY3QgeD0iOTAiIHk9IjQyIiB3aWR0aD0iNjQiIGhlaWdodD0iNjIiIHJ4PSIxMiIgZmlsbD0iI2U1Yjg4NyIgc3Ryb2tlPSIjYzY5NTY0IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxwYXRoIGQ9Ik04OCA2MCBROTAgMzIgMTIyIDMwIFExNTQgMzIgMTU2IDYwIEwxNTAgNTIgUTEyMiA0NCA5NCA1MiBaIiBmaWxsPSIjMmIyMTFhIi8+CiAgPHJlY3QgeD0iOTgiIHk9IjY2IiB3aWR0aD0iMjAiIGhlaWdodD0iMTYiIHJ4PSI0IiBmaWxsPSIjMGQxMTE3IiBmaWxsLW9wYWNpdHk9IjAuMiIgc3Ryb2tlPSIjMTExODI3IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8cmVjdCB4PSIxMjYiIHk9IjY2IiB3aWR0aD0iMjAiIGhlaWdodD0iMTYiIHJ4PSI0IiBmaWxsPSIjMGQxMTE3IiBmaWxsLW9wYWNpdHk9IjAuMiIgc3Ryb2tlPSIjMTExODI3IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8bGluZSB4MT0iMTE4IiB5MT0iNzQiIHgyPSIxMjYiIHkyPSI3NCIgc3Ryb2tlPSIjMTExODI3IiBzdHJva2Utd2lkdGg9IjMiLz4KICA8Y2lyY2xlIGN4PSIxMDgiIGN5PSI3NCIgcj0iMyIgZmlsbD0iIzExMTgyNyIvPgogIDxjaXJjbGUgY3g9IjEzNiIgY3k9Ijc0IiByPSIzIiBmaWxsPSIjMTExODI3Ii8+CiAgPHBhdGggZD0iTTExMCA5MCBRMTIyIDk4IDEzNCA5MCIgc3Ryb2tlPSIjNGEyZTE5IiBzdHJva2Utd2lkdGg9IjMiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4KRU9GCgojIC0tLS0tLS0tLS0gYXNzZXRzL2NhcmQtdnR0LW1lcmdlci5zdmcgLS0tLS0tLS0tLQpjYXQgPiBhc3NldHMvY2FyZC12dHQtbWVyZ2VyLnN2ZyA8PCdFT0YnCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2aWV3Qm94PSIwIDAgMjkwIDIyMCIgd2lkdGg9IjI5MCIgaGVpZ2h0PSIyMjAiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0idnR0LW1lcmdlciByZXBvc2l0b3J5IGNhcmQiPgogIDxyZWN0IHdpZHRoPSIyOTAiIGhlaWdodD0iMjIwIiByeD0iMTIiIGZpbGw9IiMxNjFiMjIiIHN0cm9rZT0iIzMwMzYzZCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InZ0dEJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMxMzMxNGEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMWU0OTYzIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGNsaXBQYXRoIGlkPSJ2dHRDbGlwIj48cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSIyNzAiIGhlaWdodD0iMTIyIiByeD0iOCIvPjwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGNsaXAtcGF0aD0idXJsKCN2dHRDbGlwKSI+CiAgICA8cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSIyNzAiIGhlaWdodD0iMTIyIiBmaWxsPSJ1cmwoI3Z0dEJnKSIvPgogICAgPHJlY3QgeD0iNDYiIHk9IjI4IiB3aWR0aD0iNjYiIGhlaWdodD0iODQiIHJ4PSI2IiBmaWxsPSIjZjhmYWZjIi8+CiAgICA8cmVjdCB4PSI1NCIgeT0iNDAiIHdpZHRoPSIzOCIgaGVpZ2h0PSI2IiByeD0iMiIgZmlsbD0iIzk0YTNiOCIvPgogICAgPHJlY3QgeD0iNTQiIHk9IjUyIiB3aWR0aD0iNDgiIGhlaWdodD0iNiIgcng9IjIiIGZpbGw9IiNjYmQ1ZTEiLz4KICAgIDxyZWN0IHg9IjUyIiB5PSI2OCIgd2lkdGg9IjU0IiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iIzFkNGVkOCIvPgogICAgPHRleHQgeD0iNzkiIHk9Ijg1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iODAwIiBmaWxsPSIjZmZmZmZmIj5WVFQ8L3RleHQ+CiAgICA8cG9seWdvbiBwb2ludHM9IjEyNiw2NCAxNDgsNjQgMTQ4LDU0IDE2Niw3MCAxNDgsODYgMTQ4LDc2IDEyNiw3NiIgZmlsbD0iIzRhZGU4MCIvPgogICAgPHJlY3QgeD0iMTgwIiB5PSIyOCIgd2lkdGg9IjY2IiBoZWlnaHQ9Ijg0IiByeD0iNiIgZmlsbD0iIzFmMjkzNyIgc3Ryb2tlPSIjNjQ3NDhiIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHJlY3QgeD0iMTkwIiB5PSI0MiIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjUiIHJ4PSIyIiBmaWxsPSIjZTJlOGYwIi8+CiAgICA8cmVjdCB4PSIxOTAiIHk9IjU0IiB3aWR0aD0iMzgiIGhlaWdodD0iNSIgcng9IjIiIGZpbGw9IiM5NGEzYjgiLz4KICAgIDxyZWN0IHg9IjE5MCIgeT0iNjYiIHdpZHRoPSI0NiIgaGVpZ2h0PSI1IiByeD0iMiIgZmlsbD0iIzk0YTNiOCIvPgogICAgPHJlY3QgeD0iMTkwIiB5PSI3OCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjUiIHJ4PSIyIiBmaWxsPSIjNGFkZTgwIi8+CiAgICA8cmVjdCB4PSIxOTAiIHk9IjkwIiB3aWR0aD0iNDIiIGhlaWdodD0iNSIgcng9IjIiIGZpbGw9IiM5NGEzYjgiLz4KICA8L2c+CiAgPHRleHQgeD0iMTYiIHk9IjE1OCIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sIEJsaW5rTWFjU3lzdGVtRm9udCwgU2Vnb2UgVUksIEhlbHZldGljYSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNlNmVkZjMiPnZ0dC1tZXJnZXI8L3RleHQ+CiAgPHJlY3QgeD0iMTYiIHk9IjE2OCIgd2lkdGg9IjEzNiIgaGVpZ2h0PSIyMiIgcng9IjExIiBmaWxsPSIjMjEyNjJkIiBzdHJva2U9IiMzMDM2M2QiIHN0cm9rZS13aWR0aD0iMSIvPgogIDx0ZXh0IHg9Ijg0IiB5PSIxODMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiM3ZWU3ODciPk9wZW4gU291cmNlICYjODIyNjsgT2ZmbGluZTwvdGV4dD4KICA8dGV4dCB4PSIxNiIgeT0iMjA4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIiBmaWxsPSIjOGI5NDllIj5SZXBvICZhbXA7IExpdmUgR2l0SHViIFBhZ2VzICYjODU5NDs8L3RleHQ+Cjwvc3ZnPgpFT0YKCiMgLS0tLS0tLS0tLSBhc3NldHMvY2FyZC1vcGVuLXNvdXJjZS10b29scy5zdmcgLS0tLS0tLS0tLQpjYXQgPiBhc3NldHMvY2FyZC1vcGVuLXNvdXJjZS10b29scy5zdmcgPDwnRU9GJwo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI5MCAyMjAiIHdpZHRoPSIyOTAiIGhlaWdodD0iMjIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Im9wZW4tc291cmNlLXRvb2xzIHJlcG9zaXRvcnkgY2FyZCI+CiAgPHJlY3Qgd2lkdGg9IjI5MCIgaGVpZ2h0PSIyMjAiIHJ4PSIxMiIgZmlsbD0iIzE2MWIyMiIgc3Ryb2tlPSIjMzAzNjNkIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ib3NzQmciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzM4YmRmOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwMjg0YzciLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8Y2xpcFBhdGggaWQ9Im9zc0NsaXAiPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjI3MCIgaGVpZ2h0PSIxMjIiIHJ4PSI4Ii8+PC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI29zc0NsaXApIj4KICAgIDxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjI3MCIgaGVpZ2h0PSIxMjIiIGZpbGw9InVybCgjb3NzQmcpIi8+CiAgICA8cmVjdCB4PSIxMCIgeT0iMTEwIiB3aWR0aD0iMjcwIiBoZWlnaHQ9IjI2IiBmaWxsPSIjMjJjNTVlIi8+CiAgICA8cmVjdCB4PSI4NiIgeT0iNjQiIHdpZHRoPSIxMTgiIGhlaWdodD0iNTQiIHJ4PSI1IiBmaWxsPSIjOWE1YzJhIiBzdHJva2U9IiM2YjNkMTciIHN0cm9rZS13aWR0aD0iMiIvPgogICAgPHJlY3QgeD0iODYiIHk9IjU0IiB3aWR0aD0iMTE4IiBoZWlnaHQ9IjE2IiByeD0iMyIgZmlsbD0iI2I3NzAzNSIgc3Ryb2tlPSIjNmIzZDE3IiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxyZWN0IHg9IjEzMyIgeT0iNjYiIHdpZHRoPSIyNCIgaGVpZ2h0PSIxNCIgcng9IjIiIGZpbGw9IiNjYmQ1ZTEiLz4KICAgIDxwYXRoIGQ9Ik0xMjIgNTQgTDEyMiAzNiBMMTY4IDM2IEwxNjggNTQiIHN0cm9rZT0iIzY0NzQ4YiIgc3Ryb2tlLXdpZHRoPSI2IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgICA8cmVjdCB4PSIxMDIiIHk9IjM0IiB3aWR0aD0iMTIiIGhlaWdodD0iMjgiIHJ4PSIzIiBmaWxsPSIjOTRhM2I4Ii8+CiAgICA8cmVjdCB4PSIxNzYiIHk9IjMwIiB3aWR0aD0iMTQiIGhlaWdodD0iMzIiIHJ4PSIzIiBmaWxsPSIjZjk3MzE2Ii8+CiAgPC9nPgogIDx0ZXh0IHg9IjE2IiB5PSIxNTgiIGZvbnQtZmFtaWx5PSItYXBwbGUtc3lzdGVtLCBCbGlua01hY1N5c3RlbUZvbnQsIFNlZ29lIFVJLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZTZlZGYzIj5vcGVuLXNvdXJjZS10b29sczwvdGV4dD4KICA8cmVjdCB4PSIxNiIgeT0iMTY4IiB3aWR0aD0iMTE4IiBoZWlnaHQ9IjIyIiByeD0iMTEiIGZpbGw9IiMyMTI2MmQiIHN0cm9rZT0iIzMwMzYzZCIgc3Ryb2tlLXdpZHRoPSIxIi8+CiAgPHRleHQgeD0iNzUiIHk9IjE4MyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iIzc5YzBmZiI+VG9vbHMgJmFtcDsgVXRpbGl0aWVzPC90ZXh0PgogIDx0ZXh0IHg9IjE2IiB5PSIyMDgiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM4Yjk0OWUiPkV4cGxvcmUgUmVwb3NpdG9yaWVzICYjODU5NDs8L3RleHQ+Cjwvc3ZnPgpFT0YKCiMgLS0tLS0tLS0tLSBhc3NldHMvY2FyZC1naXQtc2NyaXB0cy5zdmcgLS0tLS0tLS0tLQpjYXQgPiBhc3NldHMvY2FyZC1naXQtc2NyaXB0cy5zdmcgPDwnRU9GJwo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDI5MCAyMjAiIHdpZHRoPSIyOTAiIGhlaWdodD0iMjIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9ImdpdC1zY3JpcHRzIHJlcG9zaXRvcnkgY2FyZCI+CiAgPHJlY3Qgd2lkdGg9IjI5MCIgaGVpZ2h0PSIyMjAiIHJ4PSIxMiIgZmlsbD0iIzE2MWIyMiIgc3Ryb2tlPSIjMzAzNjNkIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ2l0QmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzBmMTcyYSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxNDMzMmEiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8Y2xpcFBhdGggaWQ9ImdpdENsaXAiPjxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjI3MCIgaGVpZ2h0PSIxMjIiIHJ4PSI4Ii8+PC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI2dpdENsaXApIj4KICAgIDxyZWN0IHg9IjEwIiB5PSIxMCIgd2lkdGg9IjI3MCIgaGVpZ2h0PSIxMjIiIGZpbGw9InVybCgjZ2l0QmcpIi8+CiAgICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MiwyNCkiPgogICAgICA8cmVjdCB3aWR0aD0iMTg2IiBoZWlnaHQ9Ijk0IiByeD0iOCIgZmlsbD0iIzBkMTExNyIgc3Ryb2tlPSIjMjJjNTVlIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgICAgPGNpcmNsZSBjeD0iMTQiIGN5PSIxNCIgcj0iMy41IiBmaWxsPSIjZjg1MTQ5Ii8+CiAgICAgIDxjaXJjbGUgY3g9IjI2IiBjeT0iMTQiIHI9IjMuNSIgZmlsbD0iI2QyOTkyMiIvPgogICAgICA8Y2lyY2xlIGN4PSIzOCIgY3k9IjE0IiByPSIzLjUiIGZpbGw9IiMzZmI5NTAiLz4KICAgICAgPHRleHQgeD0iMTQiIHk9IjQyIiBmb250LWZhbWlseT0idWktbW9ub3NwYWNlLCBNZW5sbywgbW9ub3NwYWNlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjNGFkZTgwIj4mbHQ7LyZndDs8L3RleHQ+CiAgICAgIDxyZWN0IHg9IjQ2IiB5PSIzMyIgd2lkdGg9Ijc2IiBoZWlnaHQ9IjciIHJ4PSIzIiBmaWxsPSIjNThhNmZmIi8+CiAgICAgIDxyZWN0IHg9IjE0IiB5PSI1NCIgd2lkdGg9IjExMCIgaGVpZ2h0PSI3IiByeD0iMyIgZmlsbD0iIzNmYjk1MCIvPgogICAgICA8cmVjdCB4PSIxNCIgeT0iNjkiIHdpZHRoPSI4NCIgaGVpZ2h0PSI3IiByeD0iMyIgZmlsbD0iI2YwODgzZSIvPgogICAgPC9nPgogIDwvZz4KICA8dGV4dCB4PSIxNiIgeT0iMTU4IiBmb250LWZhbWlseT0iLWFwcGxlLXN5c3RlbSwgQmxpbmtNYWNTeXN0ZW1Gb250LCBTZWdvZSBVSSwgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2U2ZWRmMyI+Z2l0LXNjcmlwdHM8L3RleHQ+CiAgPHJlY3QgeD0iMTYiIHk9IjE2OCIgd2lkdGg9IjEyOCIgaGVpZ2h0PSIyMiIgcng9IjExIiBmaWxsPSIjMjEyNjJkIiBzdHJva2U9IiMzMDM2M2QiIHN0cm9rZS13aWR0aD0iMSIvPgogIDx0ZXh0IHg9IjgwIiB5PSIxODMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNkMmE4ZmYiPkF1dG9tYXRpb24gU2NyaXB0czwvdGV4dD4KICA8dGV4dCB4PSIxNiIgeT0iMjA4IiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIiBmaWxsPSIjOGI5NDllIj5FeHBsb3JlIFJlcG9zaXRvcmllcyAmIzg1OTQ7PC90ZXh0Pgo8L3N2Zz4KRU9GCgojIC0tLS0tLS0tLS0gYXNzZXRzL2JhZGdlcy5zdmcgLS0tLS0tLS0tLQpjYXQgPiBhc3NldHMvYmFkZ2VzLnN2ZyA8PCdFT0YnCjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2aWV3Qm94PSIwIDAgOTAwIDE2NSIgd2lkdGg9IjkwMCIgaGVpZ2h0PSIxNjUiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQ2FyZWVyIGFuZCBPcGVuIFNvdXJjZSBIaWdobGlnaHRzIj4KICA8cmVjdCB3aWR0aD0iOTAwIiBoZWlnaHQ9IjE2NSIgcng9IjEyIiBmaWxsPSIjMTYxYjIyIiBzdHJva2U9IiMzMDM2M2QiIHN0cm9rZS13aWR0aD0iMiIvPgogIDx0ZXh0IHg9IjI0IiB5PSIzMiIgZm9udC1mYW1pbHk9Ii1hcHBsZS1zeXN0ZW0sIEJsaW5rTWFjU3lzdGVtRm9udCwgU2Vnb2UgVUksIEhlbHZldGljYSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTMiIGZvbnQtd2VpZ2h0PSI3MDAiIGxldHRlci1zcGFjaW5nPSIxIiBmaWxsPSIjOGI5NDllIj5ISUdITElHSFRTICZhbXA7IEJBREdFUzwvdGV4dD4KCiAgPCEtLSAxOiBTQVAgUy80SEFOQSBFQU0vUE0gLS0+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTAwLDgyKSI+CiAgICA8Y2lyY2xlIHI9IjM0IiBmaWxsPSIjMTQ1MzJkIiBzdHJva2U9IiM0YWRlODAiIHN0cm9rZS13aWR0aD0iMy41Ii8+CiAgICA8cmVjdCB4PSItMTgiIHk9Ii0xMiIgd2lkdGg9IjM2IiBoZWlnaHQ9IjI0IiByeD0iNCIgZmlsbD0iIzE2YTM0YSIgc3Ryb2tlPSIjZGNmY2U3IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHRleHQgeT0iNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSIgZm9udC13ZWlnaHQ9IjgwMCIgZmlsbD0iI2ZmZmZmZiI+U0FQPC90ZXh0PgogICAgPHRleHQgeT0iNTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNlNmVkZjMiPlNBUCBTLzRIQU5BPC90ZXh0PgogICAgPHRleHQgeT0iNjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIGZpbGw9IiM4Yjk0OWUiPkVBTSAvIFBNPC90ZXh0PgogIDwvZz4KCiAgPCEtLSAyOiA0MCUgQmFja2xvZyBSZWR1Y2VkIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI3NSw4MikiPgogICAgPGNpcmNsZSByPSIzNCIgZmlsbD0iIzA2NGUzYiIgc3Ryb2tlPSIjMmRkNGJmIiBzdHJva2Utd2lkdGg9IjMuNSIvPgogICAgPHJlY3QgeD0iLTE0IiB5PSItOCIgd2lkdGg9IjciIGhlaWdodD0iMjAiIHJ4PSIxLjUiIGZpbGw9IiM5OWY2ZTQiLz4KICAgIDxyZWN0IHg9Ii0zLjUiIHk9Ii0yIiB3aWR0aD0iNyIgaGVpZ2h0PSIxNCIgcng9IjEuNSIgZmlsbD0iIzVlZWFkNCIvPgogICAgPHJlY3QgeD0iNyIgeT0iNCIgd2lkdGg9IjciIGhlaWdodD0iOCIgcng9IjEuNSIgZmlsbD0iIzJkZDRiZiIvPgogICAgPHBvbHlsaW5lIHBvaW50cz0iLTE0LC0xMyAtMiwtNiAxMSwwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICAgIDx0ZXh0IHk9IjUyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZTZlZGYzIj40MCUgQmFja2xvZzwvdGV4dD4KICAgIDx0ZXh0IHk9IjY3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIiBmaWxsPSIjOGI5NDllIj5SZWR1Y2VkPC90ZXh0PgogIDwvZz4KCiAgPCEtLSAzOiBNQkEgRGF0YSBTY2llbmNlIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ1MCw4MikiPgogICAgPGNpcmNsZSByPSIzNCIgZmlsbD0iIzFlM2E4YSIgc3Ryb2tlPSIjNjBhNWZhIiBzdHJva2Utd2lkdGg9IjMuNSIvPgogICAgPHBvbHlnb24gcG9pbnRzPSIwLC0xNiAyMCwtNiAwLDQgLTIwLC02IiBmaWxsPSIjZTBmMmZlIi8+CiAgICA8cGF0aCBkPSJNLTExIC0xIEwtMTEgOSBRMCAxNSAxMSA5IEwxMSAtMSIgZmlsbD0iIzkzYzVmZCIvPgogICAgPGxpbmUgeDE9IjIwIiB5MT0iLTYiIHgyPSIyMCIgeTI9IjgiIHN0cm9rZT0iI2ZkZTY4YSIgc3Ryb2tlLXdpZHRoPSIyLjUiLz4KICAgIDx0ZXh0IHk9IjUyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iNjAwIiBmaWxsPSIjZTZlZGYzIj5NQkEgRGF0YSBTY2k8L3RleHQ+CiAgICA8dGV4dCB5PSI2NyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMSIgZmlsbD0iIzhiOTQ5ZSI+S0xVICgyMDI1KTwvdGV4dD4KICA8L2c+CgogIDwhLS0gNDogUFRXICYgSFNFIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYyNSw4MikiPgogICAgPGNpcmNsZSByPSIzNCIgZmlsbD0iIzdjMmQxMiIgc3Ryb2tlPSIjZmI5MjNjIiBzdHJva2Utd2lkdGg9IjMuNSIvPgogICAgPHBhdGggZD0iTTAgLTE3IEwxNCAtMTEgTDE0IDEgQzE0IDEwIDggMTUgMCAxOCBDLTggMTUgLTE0IDEwIC0xNCAxIEwtMTQgLTExIFoiIGZpbGw9IiNmZmVkZDUiLz4KICAgIDxwb2x5bGluZSBwb2ludHM9Ii02LDAgLTEsNSA3LC01IiBmaWxsPSJub25lIiBzdHJva2U9IiNjMjQxMGMiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgICA8dGV4dCB5PSI1MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iI2U2ZWRmMyI+UFRXICZhbXA7IEhTRTwvdGV4dD4KICAgIDx0ZXh0IHk9IjY3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIiBmaWxsPSIjOGI5NDllIj5BRE5PQyBPZmZzaG9yZTwvdGV4dD4KICA8L2c+CgogIDwhLS0gNTogVlRUIE1lcmdlciBDcmVhdG9yIC0tPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgwMCw4MikiPgogICAgPGNpcmNsZSByPSIzNCIgZmlsbD0iIzMzNDE1NSIgc3Ryb2tlPSIjY2JkNWUxIiBzdHJva2Utd2lkdGg9IjMuNSIvPgogICAgPHJlY3QgeD0iLTE1IiB5PSItMTciIHdpZHRoPSIzMCIgaGVpZ2h0PSIzNCIgcng9IjQiIGZpbGw9IiNmMGZkZjQiLz4KICAgIDxyZWN0IHg9Ii0xMiIgeT0iMiIgd2lkdGg9IjI0IiBoZWlnaHQ9IjExIiByeD0iMiIgZmlsbD0iIzE2YTM0YSIvPgogICAgPHRleHQgeT0iMTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSwgQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iOC41IiBmb250LXdlaWdodD0iODAwIiBmaWxsPSIjZmZmZmZmIj5WVFQ8L3RleHQ+CiAgICA8dGV4dCB5PSI1MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iI2U2ZWRmMyI+VlRUIE1lcmdlcjwvdGV4dD4KICAgIDx0ZXh0IHk9IjY3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjExIiBmaWxsPSIjOGI5NDllIj5DcmVhdG9yPC90ZXh0PgogIDwvZz4KPC9zdmc+CkVPRgoKIyAtLS0tLS0tLS0tIFJFQURNRS5tZCAtLS0tLS0tLS0tCmNhdCA+IFJFQURNRS5tZCA8PCdFT0YnCjxkaXYgYWxpZ249ImNlbnRlciI+CiAgPGltZyBzcmM9Ii4vYXNzZXRzL2Jhbm5lci5zdmciIGFsdD0iU2FsbWFuIEtoYW4gU2hhaWsg4oCUIFNBUCBFQU0gUGxhbm5lciAvIE1haW50ZW5hbmNlIFNjaGVkdWxlciAmIE9wZW4gU291cmNlIEJ1aWxkZXIiIHdpZHRoPSIxMDAlIiAvPgo8L2Rpdj4KCjxiciAvPgoKPHRhYmxlPgogIDx0cj4KICAgIDx0ZCB3aWR0aD0iMjQwIiBhbGlnbj0iY2VudGVyIiB2YWxpZ249Im1pZGRsZSI+CiAgICAgIDxpbWcgc3JjPSIuL2Fzc2V0cy9hdmF0YXIuc3ZnIiBhbHQ9IlNhbG1hbiBLaGFuIFNoYWlrIEF2YXRhciIgd2lkdGg9IjIxNSIgLz4KICAgIDwvdGQ+CiAgICA8dGQgdmFsaWduPSJ0b3AiPgogICAgICA8aDI+U2FsbWFuIEtoYW4gU2hhaWs8L2gyPgogICAgICA8cD48c3Ryb25nPlNBUCBFQU0gUGxhbm5lciAvIE1haW50ZW5hbmNlIFNjaGVkdWxlcjwvc3Ryb25nPiAmIzgyMjY7IERhcyBJc2xhbmQsIEFidSBEaGFiaSwgVUFFICYjODIyNjsgPGNvZGU+QHNoYWlrc2FsbWFua2hhbjwvY29kZT48L3A+CiAgICAgIDxwPgogICAgICAgIFNBUCBFQU0gUGxhbm5lciAvIE1haW50ZW5hbmNlIFNjaGVkdWxlciB3aXRoIDQgeWVhcnMgb2Ygb2Zmc2hvcmUgb2lsICZhbXA7IGdhcyBleHBlcmllbmNlIHN1cHBvcnRpbmcgcGxhbnQgbWFpbnRlbmFuY2UgcGxhbm5pbmcsIHdvcmsgb3JkZXIgbGlmZWN5Y2xlIG1hbmFnZW1lbnQsIEtQSSBtYW5hZ2VtZW50LCBhbmQgUGVybWl0IHRvIFdvcmsgKFBUVykgY29vcmRpbmF0aW9uIHdpdGhpbiBBRE5PQyBPZmZzaG9yZS4gQ3JlYXRvciBvZiB0aGUgb2ZmbGluZSBvcGVuLXNvdXJjZSA8c3Ryb25nPlZUVCBGaWxlcyBNZXJnZXIgJmFtcDsgVGV4dCBDb252ZXJ0ZXI8L3N0cm9uZz4uCiAgICAgIDwvcD4KICAgICAgPHA+CiAgICAgICAgPGltZyBzcmM9Imh0dHBzOi8vaW1nLnNoaWVsZHMuaW8vYmFkZ2UvRm9jdXMtU0FQX0VBTV8lMkZfUE0tMjJjNTVlP3N0eWxlPWZvci10aGUtYmFkZ2UmYW1wO2xhYmVsQ29sb3I9MTYxYjIyIiBhbHQ9IkZvY3VzOiBTQVAgRUFNIC8gUE0iIC8+CiAgICAgICAgPGltZyBzcmM9Imh0dHBzOi8vaW1nLnNoaWVsZHMuaW8vZ2l0aHViL2ZvbGxvd2Vycy9zaGFpa3NhbG1hbmtoYW4/c3R5bGU9Zm9yLXRoZS1iYWRnZSZhbXA7Y29sb3I9M2ZiOTUwJmFtcDtsYWJlbENvbG9yPTE2MWIyMiZhbXA7bGFiZWw9Rm9sbG93ZXJzIiBhbHQ9IkdpdEh1YiBGb2xsb3dlcnMiIC8+CiAgICAgICAgPGltZyBzcmM9Imh0dHBzOi8vaW1nLnNoaWVsZHMuaW8vZ2l0aHViL3N0YXJzL3NoYWlrc2FsbWFua2hhbj9hZmZpbGlhdGlvbnM9T1dORVImYW1wO3N0eWxlPWZvci10aGUtYmFkZ2UmYW1wO2NvbG9yPTNiODJmNiZhbXA7bGFiZWxDb2xvcj0xNjFiMjImYW1wO2xhYmVsPVN0YXJzIiBhbHQ9IkdpdEh1YiBTdGFycyIgLz4KICAgICAgICA8aW1nIHNyYz0iaHR0cHM6Ly9pbWcuc2hpZWxkcy5pby9iYWRnZS9keW5hbWljL2pzb24/dXJsPWh0dHBzJTNBJTJGJTJGYXBpLmdpdGh1Yi5jb20lMkZ1c2VycyUyRnNoYWlrc2FsbWFua2hhbiZhbXA7cXVlcnk9JTI0LnB1YmxpY19yZXBvcyZhbXA7bGFiZWw9UmVwb3MmYW1wO3N0eWxlPWZvci10aGUtYmFkZ2UmYW1wO2NvbG9yPWEzNzFmNyZhbXA7bGFiZWxDb2xvcj0xNjFiMjIiIGFsdD0iUHVibGljIFJlcG9zaXRvcmllcyIgLz4KICAgICAgPC9wPgogICAgICA8cD4KICAgICAgICA8YSBocmVmPSJodHRwczovL3d3dy5saW5rZWRpbi5jb20vaW4vc2FsbWFua2hhbnNoYWlrIj4KICAgICAgICAgIDxpbWcgc3JjPSJodHRwczovL2ltZy5zaGllbGRzLmlvL2JhZGdlL0xpbmtlZEluLXNhbG1hbmtoYW5zaGFpay0wQTY2QzI/c3R5bGU9Zm9yLXRoZS1iYWRnZSZhbXA7bG9nbz1saW5rZWRpbiZhbXA7bG9nb0NvbG9yPXdoaXRlIiBhbHQ9IkxpbmtlZEluIiAvPgogICAgICAgIDwvYT4KICAgICAgICA8YSBocmVmPSJodHRwczovL3NoYWlrc2FsbWFua2hhbi5naXRodWIuaW8vdnR0LW1lcmdlci8iPgogICAgICAgICAgPGltZyBzcmM9Imh0dHBzOi8vaW1nLnNoaWVsZHMuaW8vYmFkZ2UvTGl2ZV9EZW1vLVZUVF9NZXJnZXItMjJjNTVlP3N0eWxlPWZvci10aGUtYmFkZ2UiIGFsdD0iVlRUIE1lcmdlciBMaXZlIERlbW8iIC8+CiAgICAgICAgPC9hPgogICAgICAgIDxhIGhyZWY9Imh0dHBzOi8vZ2l0aHViLmNvbS9zaGFpa3NhbG1hbmtoYW4/dGFiPXJlcG9zaXRvcmllcyI+CiAgICAgICAgICA8aW1nIHNyYz0iaHR0cHM6Ly9pbWcuc2hpZWxkcy5pby9iYWRnZS9Ccm93c2UtQWxsX1JlcG9zaXRvcmllcy0yMTI2MmQ/c3R5bGU9Zm9yLXRoZS1iYWRnZSZhbXA7bG9nbz1naXRodWIiIGFsdD0iQnJvd3NlIEFsbCBSZXBvc2l0b3JpZXMiIC8+CiAgICAgICAgPC9hPgogICAgICA8L3A+CiAgICA8L3RkPgogIDwvdHI+CjwvdGFibGU+Cgo8ZGl2IGFsaWduPSJjZW50ZXIiPgogIDxpbWcgc3JjPSIuL2Fzc2V0cy9iYWRnZXMuc3ZnIiBhbHQ9IkhpZ2hsaWdodHMgJiBCYWRnZXMiIHdpZHRoPSIxMDAlIiAvPgo8L2Rpdj4KCiMjIENvcmUgQ29tcGV0ZW5jaWVzICZhbXA7IFRlY2huaWNhbCBTa2lsbHMKCnwgQXJlYSB8IFNraWxscyAmYW1wOyBUb29scyB8CnwgOi0tLSB8IDotLS0gfAp8ICoqRW50ZXJwcmlzZSAmYW1wOyBNYWludGVuYW5jZSBTeXN0ZW1zKiogfCBTQVAgUy80SEFOQSwgU0FQIEVBTSAvIFNBUCBQTSwgU0FQIE1hc3RlciBEYXRhIE1hbmFnZW1lbnQsIFNBUCBBU0FQIE1ldGhvZG9sb2d5LCBXb3JrIE1hbmFnZW1lbnQgU3lzdGVtIChXTVMpLCBTQVAgQnVzaW5lc3MgQ2xvc3VyZSwgTWF4aW1vLCBFcGljb3IgfAp8ICoqTWFpbnRlbmFuY2UgUGxhbm5pbmcgJmFtcDsgU2NoZWR1bGluZyoqIHwgUHJldmVudGl2ZSAmYW1wOyBDb3JyZWN0aXZlIE1haW50ZW5hbmNlIChQTS9DTSksIE1haW50ZW5hbmNlIFBsYW4gKE1QKSBDb25zb2xpZGF0aW9uICZhbXA7IENvcnJlY3Rpb24sIFdvcmsgT3JkZXIgQmFja2xvZyBSZWR1Y3Rpb24sIFNodXRkb3duICZhbXA7IFR1cm5hcm91bmQgQ29vcmRpbmF0aW9uLCBDb25kaXRpb24tQmFzZWQgTW9uaXRvcmluZyB8CnwgKipBbmFseXRpY3MgJmFtcDsgUmVwb3J0aW5nKiogfCBNYWludGVuYW5jZSBLUEkgTWFuYWdlbWVudCAmYW1wOyBSZXBvcnRpbmcsIFNjaGVkdWxlIENvbXBsaWFuY2UgTW9uaXRvcmluZywgQmFja2xvZyBBbmFseXNpcywgUG93ZXIgQkkgRGVza3RvcCwgU0FQIEFuYWx5dGljcywgUHJpbWF2ZXJhIFA2IChCYXNpYykgfAp8ICoqTWF0ZXJpYWxzLCBQcm9jdXJlbWVudCAmYW1wOyBJbnZlbnRvcnkqKiB8IE1hbnBvd2VyLCBDcmV3IFNpemUgJmFtcDsgTWFuLUhvdXIgRXN0aW1hdGlvbiwgSm9iIENvc3QgRXN0aW1hdGlvbiwgU3BhcmUgUGFydHMgUmVhZGluZXNzLCBQdXJjaGFzZSBSZXF1aXNpdGlvbnMgKFBScyksIFJGUXMsIEJPUXMgJmFtcDsgQ01PUyBQcm9jZXNzaW5nIHwKfCAqKkhTRSAmYW1wOyBQZXJtaXQgdG8gV29yayoqIHwgUGVybWl0IHRvIFdvcmsgKFBUVykgQ29vcmRpbmF0aW9uLCBKb2IgU2FmZXR5IEFuYWx5c2lzIChKU0EpLCBGaWVsZC9Gb3JtYWwgUmlzayBBc3Nlc3NtZW50IChGUkEpLCBQZXJtaXQgVmFsaWRhdGlvbiAoQVBJLCBJU08gJmFtcDsgT1NIQSBjb21wbGlhbmNlKSB8CnwgKipQcm9kdWN0aXZpdHkqKiB8IE1pY3Jvc29mdCBFeGNlbCwgV29yZCwgUG93ZXJQb2ludCwgV29ya2ZvcmNlICZhbXA7IE1hdGVyaWFsIFRyYWNrZXJzIHwKCiMjIFByb2Zlc3Npb25hbCBFeHBlcmllbmNlCgojIyMgUGxhbm5lciAvIE1haW50ZW5hbmNlIFNjaGVkdWxlciDigJQgRXVybyBNZWNoYW5pY2FsIEVsZWN0cmljYWwgQ29udHJhY3RpbmcgQ28uIExMQwoqKkFETk9DIE9mZnNob3JlIOKAkyBPbnNpdGUgRGFzIElzbGFuZCwgQWJ1IERoYWJpLCBVQUUqKiB8ICpOb3ZlbWJlciAyMDI1IOKAkyBQcmVzZW50KgotIFJlZHVjZWQgd29yayBvcmRlciAoV08pIGJhY2tsb2cgYnkgKio0MCUqKiB0aHJvdWdoIHN0cnVjdHVyZWQgS1BJIG1hbmFnZW1lbnQsIGFjdGl2ZSBiYWNrbG9nIG1vbml0b3JpbmcsIHBlbmRpbmcgbm90aWZpY2F0aW9uIGNsZWFyYW5jZSwgYW5kIHRpbWVseSBzY2hlZHVsZSBhZGp1c3RtZW50cy4KLSBDb25zb2xpZGF0ZWQgYW5kIGNvcnJlY3RlZCBNYWludGVuYW5jZSBQbGFucyAoTVBzKSBhbmQgdXBkYXRlZCBTQVAgbWFzdGVyIGRhdGEgdG8gaW1wcm92ZSBlcXVpcG1lbnQgcmVjb3JkIGFjY3VyYWN5LCBwcmV2ZW50aXZlIG1haW50ZW5hbmNlIGFsaWdubWVudCwgYW5kIHNjaGVkdWxpbmcgZWZmaWNpZW5jeS4KLSBQbGFuIGFuZCBzY2hlZHVsZSBQTS9DTSBpbiBTQVAgRUFNL1BNIGZvciBjcml0aWNhbCBlcXVpcG1lbnQsIGFsaWduaW5nIHByaW9yaXRpZXMgd2l0aCBvcGVyYXRpb25hbCwgcHJvZHVjdGlvbiwgYW5kIHNodXRkb3duL3R1cm5hcm91bmQgc2NoZWR1bGVzLgotIFJldmlldyB3b3JrIG9yZGVycyBmb3IgY29tcGxldGVuZXNzLCBhdXRob3JpemF0aW9uLCBwcmlvcml0eSwgZHVwbGljYXRpb24sIGFuZCBkb2N1bWVudGF0aW9uOyBlc3RpbWF0ZSBtYW5wb3dlciwgY3JldyBzaXplLCBtYW4taG91cnMsIHRvb2xzLCBzcGFyZSBwYXJ0cywgYW5kIGpvYiBjb3N0cy4KLSBWYWxpZGF0ZSBpbnZlbnRvcnkgYW5kIG1hdGVyaWFsIHJlYWRpbmVzcyBpbiB0aGUgQ01NUywgcmVzZXJ2ZSBzdG9ja2VkIHNwYXJlcywgY29vcmRpbmF0ZSBQUnMgYW5kIG5vbi1zdG9jay9leHRlcm5hbCBzZXJ2aWNlIGZvbGxvdy11cHMsIGFuZCBtYWludGFpbiB3b3JrZm9yY2UvbWF0ZXJpYWwgdHJhY2tlcnMuCi0gU3VwcG9ydCBjb25kaXRpb24tYmFzZWQgbW9uaXRvcmluZyBhbmQgaW50ZWdyYXRlIEFQSSwgSVNPLCBhbmQgT1NIQSBzYWZldHkgYW5kIGNvbXBsaWFuY2Ugc3RhbmRhcmRzIGludG8gc2NoZWR1bGVkIHdvcmsuCi0gVmFsaWRhdGUgY29tcGxldGVkIHdvcmsgb3JkZXJzLCBtYW5hZ2UgU0FQIGJ1c2luZXNzIGNsb3N1cmUsIGFuZCBkZWxpdmVyIG1haW50ZW5hbmNlIEtQSSwgY29zdCwgYW5kIHNwYXJlIHBhcnRzIHVzYWdlIHJlcG9ydHMuCgojIyMgUFRXIENvb3JkaW5hdG9yIC8gUEgg4oCUIEFETk9DIE9mZnNob3JlIOKAkyBaaXJrdSBJc2xhbmQsIEFidSBEaGFiaSwgVUFFCioqUGF5cm9sbDogRW1kYWQgTExDIC8gRU1EQUQtSUdDKiogfCAqRmVicnVhcnkgMjAyMyDigJMgT2N0b2JlciAyMDI1KgotIENvb3JkaW5hdGVkIG9mZnNob3JlIFBlcm1pdCB0byBXb3JrIChQVFcpIG9wZXJhdGlvbnPigJRkcmFmdGluZyBwZXJtaXRzLCBwcmVwYXJpbmcgSlNBIGFuZCBGUkEsIGNvbmR1Y3RpbmcgUFRXIG1lZXRpbmdzLCBhbmQgYXNzaXN0aW5nIHdpdGggQUEgYW5kIFBJIHBlcm1pdCB2ZXJpZmljYXRpb24sIGlzc3VhbmNlLCBtb25pdG9yaW5nLCBhbmQgY2xvc2Utb3V0LgotIEluaXRpYXRlZCwgdHJhY2tlZCwgcmV2aXNlZCwgYW5kIGNsb3NlZCBvdXQgU0FQIG1haW50ZW5hbmNlIG5vdGlmaWNhdGlvbnMgYW5kIHdvcmsgb3JkZXJzIHRvIG1haW50YWluIGF1ZGl0LXJlYWR5IG1haW50ZW5hbmNlIGhpc3RvcnkuCi0gUHJvY2Vzc2VkIFJGUXMgYW5kIENNT1MgZm9yIHByb2N1cmVtZW50IGFuZCBjaGFuZ2Ugd29ya2Zsb3dzLCBsZWQgc3RvcmVrZWVwaW5nL2ludmVudG9yeSBvcGVyYXRpb25zLCByYWlzZWQgQk9RcywgYW5kIG1haW50YWluZWQgd29ya2ZvcmNlL21hdGVyaWFsIHRyYWNrZXJzLgotIE1hbmFnZWQgb24tc2l0ZSBIUiBhbmQgd29ya2ZvcmNlIGFkbWluaXN0cmF0aW9uLCBpbmNsdWRpbmcgY29tcGxpYW5jZSB0cmFja2luZywgZW1wbG95ZWUgc3VwcG9ydCwgYW5kIHBlcmZvcm1hbmNlIGNvb3JkaW5hdGlvbi4KCiMjIENlcnRpZmljYXRpb25zICZhbXA7IEVkdWNhdGlvbgoKKipDZXJ0aWZpY2F0aW9ucyoqCi0gU0FQIENlcnRpZmllZCBBcHBsaWNhdGlvbiBQcm9mZXNzaW9uYWwg4oCTIEZpbmFuY2lhbHMgaW4gU0FQIFMvNEhBTkEgKDIwMjApICoodmFsaWQgdXAgdG8gTWFyIDIwMjUpKgotIFNBUCBQTSAoUGxhbnQgTWFpbnRlbmFuY2UpIENvbmZpZ3VyYXRpb24gJmFtcDsgRW5kIFVzZXIg4oCUIFVkZW15Ci0gV29yayBNYW5hZ2VtZW50IFN5c3RlbSDigJMgRnVsbCBQYWNrYWdlIOKAlCBOdW1lcm8gVW5vICoodmFsaWQgdXAgdG8gSmFuIDIwMjYpKgoKKipFZHVjYXRpb24qKgotICoqTUJBIGluIERhdGEgU2NpZW5jZSoqIOKAlCBLTFUsIEluZGlhICooMjAyNSkqCi0gKipNQkEgaW4gRmluYW5jZSAmYW1wOyBIdW1hbiBSZXNvdXJjZXMqKiDigJQgU0RJVCwgSW5kaWEKLSAqKkIuVGVjaCBpbiBFbGVjdHJvbmljcyAmYW1wOyBDb21tdW5pY2F0aW9uIEVuZ2luZWVyaW5nKiog4oCUIExha2tpcmVkZHkgQmFsaSBSZWRkeSBDb2xsZWdlIG9mIEVuZ2luZWVyaW5nIC8gSk5UVUssIEluZGlhICooMjAxOCkqCi0gKipEaXBsb21hIGluIEVsZWN0cm9uaWNzICZhbXA7IENvbW11bmljYXRpb24gRW5naW5lZXJpbmcqKiDigJQgU210LiBCLiBTZWV0aGEgUG9seXRlY2huaWMsIEluZGlhCgoqKkxhbmd1YWdlczoqKiBFbmdsaXNoICYjODIyNjsgSGluZGkgJiM4MjI2OyBUZWx1Z3UKCiMjIFRvcCBFeHBlcmllbmNlcyAmYW1wOyBSZXBvc2l0b3JpZXMKCjx0YWJsZT4KICA8dHI+CiAgICA8dGQgYWxpZ249ImNlbnRlciIgd2lkdGg9IjMzJSI+CiAgICAgIDxhIGhyZWY9Imh0dHBzOi8vZ2l0aHViLmNvbS9zaGFpa3NhbG1hbmtoYW4vdnR0LW1lcmdlciI+CiAgICAgICAgPGltZyBzcmM9Ii4vYXNzZXRzL2NhcmQtdnR0LW1lcmdlci5zdmciIGFsdD0idnR0LW1lcmdlciIgd2lkdGg9IjEwMCUiIC8+CiAgICAgIDwvYT4KICAgIDwvdGQ+CiAgICA8IS0tIFJlcGxhY2UgdGhlIGxpbmsgYmVsb3cgb25jZSB5b3UgY3JlYXRlIG9wZW4tc291cmNlLXRvb2xzIC0tPgogICAgPHRkIGFsaWduPSJjZW50ZXIiIHdpZHRoPSIzMyUiPgogICAgICA8YSBocmVmPSJodHRwczovL2dpdGh1Yi5jb20vc2hhaWtzYWxtYW5raGFuP3RhYj1yZXBvc2l0b3JpZXMiPgogICAgICAgIDxpbWcgc3JjPSIuL2Fzc2V0cy9jYXJkLW9wZW4tc291cmNlLXRvb2xzLnN2ZyIgYWx0PSJvcGVuLXNvdXJjZS10b29scyIgd2lkdGg9IjEwMCUiIC8+CiAgICAgIDwvYT4KICAgIDwvdGQ+CiAgICA8IS0tIFJlcGxhY2UgdGhlIGxpbmsgYmVsb3cgb25jZSB5b3UgY3JlYXRlIGdpdC1zY3JpcHRzIC0tPgogICAgPHRkIGFsaWduPSJjZW50ZXIiIHdpZHRoPSIzMyUiPgogICAgICA8YSBocmVmPSJodHRwczovL2dpdGh1Yi5jb20vc2hhaWtzYWxtYW5raGFuP3RhYj1yZXBvc2l0b3JpZXMiPgogICAgICAgIDxpbWcgc3JjPSIuL2Fzc2V0cy9jYXJkLWdpdC1zY3JpcHRzLnN2ZyIgYWx0PSJnaXQtc2NyaXB0cyIgd2lkdGg9IjEwMCUiIC8+CiAgICAgIDwvYT4KICAgIDwvdGQ+CiAgPC90cj4KPC90YWJsZT4KRU9GCgojIC0tLS0tLS0tLS0gR2l0IGluaXQvdXBkYXRlLCBjb21taXQgJiBwdXNoIC0tLS0tLS0tLS0KZWNobyAiUHJlcGFyaW5nIEdpdCByZXBvc2l0b3J5Li4uIgpnaXQgaW5pdAoKZ2l0IGNvbmZpZyB1c2VyLm5hbWUgPi9kZXYvbnVsbCAyPiYxIHx8IGdpdCBjb25maWcgdXNlci5uYW1lICJTYWxtYW4gS2hhbiBTaGFpayIKZ2l0IGNvbmZpZyB1c2VyLmVtYWlsID4vZGV2L251bGwgMj4mMSB8fCBnaXQgY29uZmlnIHVzZXIuZW1haWwgInNoYWlrc2FsbWFua2hhbkB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20iCgpnaXQgYWRkIC1BCmlmICEgZ2l0IGRpZmYgLS1jYWNoZWQgLS1xdWlldDsgdGhlbgogIGdpdCBjb21taXQgLW0gIlVwZGF0ZSBHaXRIdWIgcHJvZmlsZSBSRUFETUUgYW5kIFNWR3MgZnJvbSBEZWMgMjAyNiBDViIKZWxzZQogIGVjaG8gIk5vdGhpbmcgbmV3IHRvIGNvbW1pdC4iCmZpCgpnaXQgYnJhbmNoIC1NIG1haW4KaWYgZ2l0IHJlbW90ZSBnZXQtdXJsIG9yaWdpbiA+L2Rldi9udWxsIDI+JjE7IHRoZW4KICBnaXQgcmVtb3RlIHNldC11cmwgb3JpZ2luICIkUkVQT19VUkwiCmVsc2UKICBnaXQgcmVtb3RlIGFkZCBvcmlnaW4gIiRSRVBPX1VSTCIKZmkKCmVjaG8gIlB1c2hpbmcgdG8gJFJFUE9fVVJMLi4uIgpnaXQgcHVzaCAtdSBvcmlnaW4gbWFpbgoKZWNobyAiIgplY2hvICJEb25lISBDaGVjayB5b3VyIHByb2ZpbGUgYXQ6IGh0dHBzOi8vZ2l0aHViLmNvbS9zaGFpa3NhbG1hbmtoYW4iCg==";
+
+      const state = {
+        loaded: false,
+        fileName: "push-profile.sh",
+        originalRaw: "",
+        originalFilesMap: {}, // path -> content snapshot
+        segments: [],
+        selectedId: "__overview__",
+        viewMode: "split", // "edit" | "split" | "preview"
+        imgBg: "bg-checker",
+        imgZoom: "fit",
+        filter: "",
+        dirty: false,
+        undoStack: [],
+        redoStack: [],
+        pendingUploadFiles: [],
+        replaceTargetId: null
+      };
+
+      const $ = (id) => document.getElementById(id);
+      let idSeq = 1;
+      const nextId = (p = "seg") => `${p}_${idSeq++}`;
+
+      // UTF-8 safe base64 helpers
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(bin);
+      }
+
+      function base64ToUtf8(b64) {
+        const clean = b64.replace(/\s+/g, "");
+        const bin = atob(clean);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder("utf-8").decode(bytes);
+      }
+
+      function arrayBufferToBase64(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(bin);
+      }
+
+      function wrapBase64(b64, width = 76) {
+        const clean = b64.replace(/\s+/g, "");
+        const lines = [];
+        for (let i = 0; i < clean.length; i += width) {
+          lines.push(clean.slice(i, i + width));
+        }
+        return lines.join("\n");
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function normalizePath(p) {
+        return String(p || "")
+          .trim()
+          .replace(/^["']|["']$/g, "")
+          .replace(/^\.\//, "")
+          .replace(/^\/+/, "")
+          .replace(/\\/g, "/");
+      }
+
+      function getMime(path) {
+        const ext = (path.split(".").pop() || "").toLowerCase();
+        const map = {
+          svg: "image/svg+xml",
+          png: "image/png",
+          jpg: "image/jpeg",
+          jpeg: "image/jpeg",
+          webp: "image/webp",
+          gif: "image/gif",
+          ico: "image/x-icon",
+          bmp: "image/bmp",
+          md: "text/markdown",
+          markdown: "text/markdown",
+          html: "text/html",
+          htm: "text/html",
+          css: "text/css",
+          js: "application/javascript",
+          mjs: "application/javascript",
+          json: "application/json",
+          yml: "text/yaml",
+          yaml: "text/yaml",
+          xml: "application/xml",
+          txt: "text/plain",
+          sh: "text/x-shellscript",
+          py: "text/x-python",
+          csv: "text/csv"
+        };
+        return map[ext] || "text/plain";
+      }
+
+      function isBinaryImageExt(path) {
+        const ext = (path.split(".").pop() || "").toLowerCase();
+        return ["png", "jpg", "jpeg", "webp", "gif", "ico", "bmp"].includes(ext);
+      }
+
+      function isImageFile(seg) {
+        return seg && seg.type === "file" && (seg.mime.startsWith("image/") || isBinaryImageExt(seg.path) || /\.svg$/i.test(seg.path));
+      }
+
+      function isSvgFile(seg) {
+        return seg && seg.type === "file" && (/\.svg$/i.test(seg.path) || seg.mime === "image/svg+xml") && seg.encoding === "text";
+      }
+
+      function isMarkdownFile(seg) {
+        return seg && seg.type === "file" && /\.(md|markdown)$/i.test(seg.path);
+      }
+
+      function isHtmlFile(seg) {
+        return seg && seg.type === "file" && /\.(html|htm)$/i.test(seg.path);
+      }
+
+      function fileIconInfo(seg) {
+        if (isImageFile(seg)) return { cls: "ic-img", txt: isSvgFile(seg) ? "SV" : "IM" };
+        if (isMarkdownFile(seg)) return { cls: "ic-md", txt: "MD" };
+        if (isHtmlFile(seg)) return { cls: "ic-html", txt: "HT" };
+        if (/\.(json|ya?ml|toml|xml|gitignore|env)$/i.test(seg.path) || /^\./.test(seg.path.split("/").pop())) {
+          return { cls: "ic-cfg", txt: "{}" };
+        }
+        return { cls: "ic-sh", txt: "TX" };
+      }
+
+      function formatBytes(n) {
+        if (n < 1024) return `${n} B`;
+        if (n < 1048576) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / 1048576).toFixed(2)} MB`;
+      }
+
+      function segByteSize(seg) {
+        if (seg.encoding === "base64") {
+          const clean = seg.content.replace(/\s+/g, "");
+          const pad = clean.endsWith("==") ? 2 : clean.endsWith("=") ? 1 : 0;
+          return Math.max(0, Math.floor((clean.length * 3) / 4) - pad);
+        }
+        return new TextEncoder().encode(seg.content).length;
+      }
+
+      function toDataUri(seg) {
+        if (!seg) return "";
+        if (seg.encoding === "base64") {
+          return `data:${seg.mime};base64,${seg.content.replace(/\s+/g, "")}`;
+        }
+        if (isSvgFile(seg)) {
+          return `data:image/svg+xml;base64,${utf8ToBase64(seg.content)}`;
+        }
+        return `data:${seg.mime};base64,${utf8ToBase64(seg.content)}`;
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+      }
+
+      // Modal helpers
+      function openModal(id) { $(id).classList.add("open"); }
+      function closeModal(id) { $(id).classList.remove("open"); }
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+        bd.addEventListener("click", (e) => {
+          if (e.target === bd) bd.classList.remove("open");
+        });
+      });
+
+      // Theme toggle
+      function applyTheme(t) {
+        document.documentElement.setAttribute("data-theme", t);
+        $("themeBtn").textContent = t === "dark" ? "Light" : "Dark";
+        try { localStorage.setItem("sh_studio_theme", t); } catch (_) {}
+      }
+      applyTheme((() => { try { return localStorage.getItem("sh_studio_theme") || "dark"; } catch (_) { return "dark"; } })());
+      $("themeBtn").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+        if (state.loaded && (isMarkdownFile(getSelectedFile()) || state.selectedId === "__bundle__")) {
+          renderMain();
+        }
+      });
+
+      // Undo / Redo snapshots
+      function snapshotSegments() {
+        return JSON.parse(JSON.stringify(state.segments));
+      }
+
+      function pushUndo() {
+        if (!state.loaded) return;
+        state.undoStack.push(snapshotSegments());
+        if (state.undoStack.length > 25) state.undoStack.shift();
+        state.redoStack = [];
+        updateUndoRedoButtons();
+      }
+
+      function updateUndoRedoButtons() {
+        $("undoBtn").disabled = state.undoStack.length === 0;
+        $("redoBtn").disabled = state.redoStack.length === 0;
+      }
+
+      function markDirty() {
+        state.dirty = serializeScript() !== state.originalRaw;
+        updateTopStatus();
+      }
+
+      function updateTopStatus() {
+        const pill = $("statusPill");
+        if (!state.loaded) {
+          pill.textContent = "No file loaded";
+          pill.className = "pill";
+          $("exportBtn").disabled = true;
+          $("findBtn").disabled = true;
+          $("subInfo").textContent = "Offline Shell Script Viewer & Modifier • Images, SVGs, Templates & Clean Export";
+          return;
+        }
+        $("exportBtn").disabled = false;
+        $("findBtn").disabled = false;
+        const files = state.segments.filter((s) => s.type === "file");
+        const imgs = files.filter(isImageFile);
+        $("subInfo").textContent = `${state.fileName} • ${files.length} embedded file${files.length === 1 ? "" : "s"} (${imgs.length} image${imgs.length === 1 ? "" : "s"})`;
+        if (state.dirty) {
+          pill.textContent = "Modified";
+          pill.className = "pill dirty";
+        } else {
+          pill.textContent = "Clean";
+          pill.className = "pill ok";
+        }
+      }
+
+      // ========================
+      // PARSER: .sh -> segments
+      // ========================
+      function stripQuotes(s) {
+        s = s.trim();
+        if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
+          return s.slice(1, -1);
+        }
+        return s;
+      }
+
+      function matchFileStart(line) {
+        const t = line.trim();
+        let m;
+
+        // 1. cat > file <<'EOF'  (or >>, <<-)
+        m = t.match(/^cat\s+(>>?)\s+("[^"]+"|'[^']+'|\S+)\s+<<(-?)\s*(['"]?)([A-Za-z0-9_.-]+)\4\s*$/);
+        if (m) {
+          return {
+            style: "cat_gt_heredoc", op: m[1], path: stripQuotes(m[2]),
+            indentStrip: m[3] === "-", quoted: !!m[4], delim: m[5], encoding: "text"
+          };
+        }
+
+        // 2. cat <<'EOF' > file
+        m = t.match(/^cat\s+<<(-?)\s*(['"]?)([A-Za-z0-9_.-]+)\2\s+(>>?)\s+("[^"]+"|'[^']+'|\S+)\s*$/);
+        if (m) {
+          return {
+            style: "cat_heredoc_gt", op: m[4], path: stripQuotes(m[5]),
+            indentStrip: m[1] === "-", quoted: !!m[2], delim: m[3], encoding: "text"
+          };
+        }
+
+        // 3. tee (-a)? file <<'EOF'
+        m = t.match(/^tee\s+(-a\s+)?("[^"]+"|'[^']+'|\S+)\s+(?:>\s*\/dev\/null\s+)?<<(-?)\s*(['"]?)([A-Za-z0-9_.-]+)\4\s*$/);
+        if (m) {
+          return {
+            style: "tee_heredoc", op: m[1] ? ">>" : ">", path: stripQuotes(m[2]),
+            indentStrip: m[3] === "-", quoted: !!m[4], delim: m[5], encoding: "text"
+          };
+        }
+
+        // 4. base64 (-d|-D|--decode) > file <<'EOF'
+        m = t.match(/^base64\s+(?:-d|-D|--decode)\s+(>>?)\s+("[^"]+"|'[^']+'|\S+)\s+<<(-?)\s*(['"]?)([A-Za-z0-9_.-]+)\4\s*$/);
+        if (m) {
+          return {
+            style: "base64_heredoc", op: m[1], path: stripQuotes(m[2]),
+            indentStrip: m[3] === "-", quoted: !!m[4], delim: m[5], encoding: "base64"
+          };
+        }
+
+        // 5. base64 (-d|-D|--decode) <<'EOF' > file
+        m = t.match(/^base64\s+(?:-d|-D|--decode)\s+<<(-?)\s*(['"]?)([A-Za-z0-9_.-]+)\2\s+(>>?)\s+("[^"]+"|'[^']+'|\S+)\s*$/);
+        if (m) {
+          return {
+            style: "base64_heredoc", op: m[4], path: stripQuotes(m[5]),
+            indentStrip: m[1] === "-", quoted: !!m[2], delim: m[3], encoding: "base64"
+          };
+        }
+
+        // 6. cat <<'EOF' | base64 -d > file
+        m = t.match(/^cat\s+<<(-?)\s*(['"]?)([A-Za-z0-9_.-]+)\2\s*\|\s*base64\s+(?:-d|-D|--decode)\s+(>>?)\s+("[^"]+"|'[^']+'|\S+)\s*$/);
+        if (m) {
+          return {
+            style: "base64_pipe_heredoc", op: m[4], path: stripQuotes(m[5]),
+            indentStrip: m[1] === "-", quoted: !!m[2], delim: m[3], encoding: "base64"
+          };
+        }
+
+        // 7. Single-line base64: echo "..." | base64 -d > file  OR  printf '%s' '...' | base64 -d > file
+        m = t.match(/^(?:echo|printf\s+['"]%s['"])\s+(['"])([A-Za-z0-9+/=\s]+)\1\s*\|\s*base64\s+(?:-d|-D|--decode)\s+(>>?)\s+("[^"]+"|'[^']+'|\S+)\s*$/);
+        if (m) {
+          return {
+            singleLine: true, style: "base64_echo", op: m[3], path: stripQuotes(m[4]),
+            indentStrip: false, quoted: true, delim: "EOF", encoding: "base64",
+            content: wrapBase64(m[2])
+          };
+        }
+
+        return null;
+      }
+
+      function parseShellScript(raw) {
+        const normalized = raw.replace(/\r\n?/g, "\n");
+        const lines = normalized.split("\n");
+        const segments = [];
+        let scriptBuf = [];
+
+        const flushScript = () => {
+          if (scriptBuf.length > 0) {
+            const text = scriptBuf.join("\n");
+            // Keep non-empty or preserve spacing neatly
+            if (text.trim().length > 0) {
+              segments.push({ id: nextId("sh"), type: "script", text: text.replace(/^\n+|\n+$/g, "") });
+            }
+            scriptBuf = [];
+          }
+        };
+
+        let i = 0;
+        while (i < lines.length) {
+          const line = lines[i];
+          const match = matchFileStart(line);
+
+          if (match && match.singleLine) {
+            // Pull header comment if immediately preceding line looks like # --- ...
+            let headerComment = "";
+            if (scriptBuf.length > 0 && /^#\s*[-=]{3,}/.test(scriptBuf[scriptBuf.length - 1].trim())) {
+              headerComment = scriptBuf.pop().trim();
+            }
+            flushScript();
+            segments.push({
+              id: nextId("file"),
+              type: "file",
+              path: normalizePath(match.path),
+              rawPath: match.path,
+              op: match.op,
+              delim: match.delim,
+              quoted: match.quoted,
+              indentStrip: false,
+              encoding: "base64",
+              style: match.style,
+              mime: getMime(match.path),
+              headerComment,
+              content: match.content,
+              isNew: false
+            });
+            i++;
+            continue;
+          }
+
+          if (match && !match.singleLine) {
+            // Look ahead to verify closing delimiter exists
+            let endIdx = -1;
+            for (let j = i + 1; j < lines.length; j++) {
+              const candidate = match.indentStrip ? lines[j].replace(/^\t+/, "") : lines[j];
+              if (candidate === match.delim) {
+                endIdx = j;
+                break;
+              }
+            }
+            if (endIdx !== -1) {
+              let headerComment = "";
+              if (scriptBuf.length > 0 && /^#\s*[-=]{3,}/.test(scriptBuf[scriptBuf.length - 1].trim())) {
+                headerComment = scriptBuf.pop().trim();
+              }
+              flushScript();
+              const bodyLines = lines.slice(i + 1, endIdx);
+              const content = match.encoding === "base64"
+                ? wrapBase64(bodyLines.join(""))
+                : bodyLines.join("\n");
+
+              segments.push({
+                id: nextId("file"),
+                type: "file",
+                path: normalizePath(match.path),
+                rawPath: match.path,
+                op: match.op,
+                delim: match.delim,
+                quoted: match.quoted,
+                indentStrip: match.indentStrip,
+                encoding: match.encoding,
+                style: match.style,
+                mime: getMime(match.path),
+                headerComment,
+                content,
+                isNew: false
+              });
+              i = endIdx + 1;
+              continue;
+            }
+          }
+
+          scriptBuf.push(line);
+          i++;
+        }
+
+        flushScript();
+        return segments;
+      }
+
+      function pickSafeDelimiter(content, preferred = "EOF") {
+        const lines = content.split("\n");
+        let d = preferred || "EOF";
+        let n = 1;
+        while (lines.some((l) => l === d || l.replace(/^\t+/, "") === d)) {
+          d = `${preferred}_${n++}`;
+        }
+        return d;
+      }
+
+      function quotePathIfNeeded(p) {
+        return /[\s$&();|<>]/.test(p) ? `"${p}"` : p;
+      }
+
+      function serializeScript(opts = {}) {
+        const includeHeaders = opts.headers !== undefined ? opts.headers : true;
+        const ensureShebang = opts.shebang !== undefined ? opts.shebang : true;
+        const autoMkdir = opts.autoMkdir !== undefined ? opts.autoMkdir : true;
+        const macBase64 = !!opts.macBase64;
+
+        // Collect dirs already made by script segments
+        const existingMkdirs = new Set();
+        for (const seg of state.segments) {
+          if (seg.type === "script") {
+            const reMk = /mkdir\s+-p\s+([^\n]+)/g;
+            let mm;
+            while ((mm = reMk.exec(seg.text)) !== null) {
+              existingMkdirs.add(mm[1].replace(/["']/g, "").trim());
+            }
+          }
+        }
+
+        const chunks = [];
+        for (const seg of state.segments) {
+          if (seg.type === "script") {
+            chunks.push(seg.text.replace(/\r\n?/g, "\n"));
+          } else {
+            const outLines = [];
+            if (includeHeaders) {
+              outLines.push(seg.headerComment || `# ---------- ${seg.path} ----------`);
+            }
+            const cleanPath = seg.path.replace(/\r/g, "").trim();
+            if (autoMkdir && cleanPath.includes("/")) {
+              const dir = cleanPath.slice(0, cleanPath.lastIndexOf("/"));
+              const alreadyCovered = [...existingMkdirs].some((d) =>
+                d === dir || d.endsWith("/" + dir) || d.includes("/" + dir + "/")
+              );
+              if (!alreadyCovered) {
+                outLines.push(`mkdir -p ${quotePathIfNeeded(dir)}`);
+                existingMkdirs.add(dir);
+              }
+            }
+
+            const qPath = quotePathIfNeeded(cleanPath);
+            const dash = seg.indentStrip ? "-" : "";
+
+            if (seg.encoding === "base64") {
+              const b64 = wrapBase64(seg.content);
+              const delim = pickSafeDelimiter(b64, seg.delim || "EOF");
+              const dTok = seg.quoted ? `'${delim}'` : delim;
+              if (macBase64) {
+                outLines.push(`cat <<${dash}${dTok} | (base64 -d 2>/dev/null || base64 -D) ${seg.op} ${qPath}`);
+              } else {
+                outLines.push(`base64 -d ${seg.op} ${qPath} <<${dash}${dTok}`);
+              }
+              outLines.push(b64);
+              outLines.push(delim);
+            } else {
+              const content = seg.content.replace(/\r\n?/g, "\n");
+              const delim = pickSafeDelimiter(content, seg.delim || "EOF");
+              const dTok = seg.quoted ? `'${delim}'` : delim;
+              if (seg.style === "cat_heredoc_gt") {
+                outLines.push(`cat <<${dash}${dTok} ${seg.op} ${qPath}`);
+              } else if (seg.style === "tee_heredoc") {
+                outLines.push(`tee ${seg.op === ">>" ? "-a " : ""}${qPath} >/dev/null <<${dash}${dTok}`);
+              } else {
+                outLines.push(`cat ${seg.op} ${qPath} <<${dash}${dTok}`);
+              }
+              if (content.length > 0) outLines.push(content);
+              outLines.push(delim);
+            }
+
+            chunks.push(outLines.join("\n"));
+          }
+        }
+
+        let result = chunks.join("\n\n").replace(/\r\n?/g, "\n").trimEnd() + "\n";
+        if (ensureShebang && !result.startsWith("#!")) {
+          result = "#!/usr/bin/env bash\n" + result;
+        }
+        return result;
+      }
+
+      // Extract shell variables from script segments
+      function extractVariables() {
+        const vars = [];
+        for (const seg of state.segments) {
+          if (seg.type !== "script") continue;
+          const lines = seg.text.split("\n");
+          lines.forEach((line, lineIdx) => {
+            const m = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(["'])(.*)\2\s*$/);
+            if (m) {
+              vars.push({ segId: seg.id, lineIdx, name: m[1], quote: m[2], value: m[3] });
+            } else {
+              const m2 = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=([^\s#;$]+)\s*$/);
+              if (m2) {
+                vars.push({ segId: seg.id, lineIdx, name: m2[1], quote: "", value: m2[2] });
+              }
+            }
+          });
+        }
+        return vars;
+      }
+
+      function loadScript(raw, fileName = "script.sh") {
+        const norm = raw.replace(/\r\n?/g, "\n");
+        state.loaded = true;
+        state.fileName = fileName;
+        state.originalRaw = norm;
+        state.segments = parseShellScript(norm);
+        state.originalFilesMap = {};
+        for (const s of state.segments) {
+          if (s.type === "file") state.originalFilesMap[s.path] = s.content;
+        }
+        state.undoStack = [];
+        state.redoStack = [];
+        state.dirty = false;
+        state.selectedId = "__overview__";
+        updateUndoRedoButtons();
+        updateTopStatus();
+        renderSidebar();
+        renderMain();
+      }
+
+      function getSelectedFile() {
+        return state.segments.find((s) => s.id === state.selectedId && s.type === "file") || null;
+      }
+
+      function getSelectedScript() {
+        return state.segments.find((s) => s.id === state.selectedId && s.type === "script") || null;
+      }
+
+      function getFileByRelPath(rawSrc) {
+        const clean = normalizePath(rawSrc.split("?")[0].split("#")[0]);
+        return state.segments.find((s) => s.type === "file" && normalizePath(s.path) === clean) || null;
+      }
+
+      // ========================
+      // MARKDOWN & HTML PREVIEW
+      // ========================
+      function buildShieldPillHtml(url) {
+        try {
+          const u = new URL(url);
+          if (u.hostname !== "img.shields.io") return null;
+          const p = u.pathname;
+          if (p.startsWith("/badge/dynamic/")) {
+            const lbl = decodeURIComponent(u.searchParams.get("label") || "Live");
+            const color = u.searchParams.get("color") || "22c55e";
+            return `<span class="offline-shield"><span class="os-l">${escapeHtml(lbl)}</span><span class="os-v" style="background:#${escapeHtml(color.replace("#",""))}">Live on GitHub</span></span>`;
+          }
+          if (p.startsWith("/github/followers/")) {
+            const lbl = u.searchParams.get("label") || "Followers";
+            return `<span class="offline-shield"><span class="os-l">${escapeHtml(lbl)}</span><span class="os-v" style="background:#3fb950;color:#052e16">Live</span></span>`;
+          }
+          if (p.startsWith("/github/stars/")) {
+            const lbl = u.searchParams.get("label") || "Stars";
+            return `<span class="offline-shield"><span class="os-l">${escapeHtml(lbl)}</span><span class="os-v" style="background:#3b82f6">Live</span></span>`;
+          }
+          if (p.startsWith("/badge/")) {
+            const rawBadge = decodeURIComponent(p.slice(7));
+            const parts = rawBadge.split("-");
+            if (parts.length >= 3) {
+              const color = parts.pop().replace(/\.(svg|png)$/, "");
+              const label = parts[0].replace(/_/g, " ");
+              const msg = parts.slice(1).join("-").replace(/_/g, " ");
+              const bgHex = /^[0-9a-fA-F]{3,8}$/.test(color) ? `#${color}` : "#22c55e";
+              return `<span class="offline-shield"><span class="os-l">${escapeHtml(label)}</span><span class="os-v" style="background:${bgHex}">${escapeHtml(msg)}</span></span>`;
+            }
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function sanitizeAndInlineHtml(htmlStr) {
+        // Remove script/iframe/object/embed tags and inline event handlers
+        let out = htmlStr
+          .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+          .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, "")
+          .replace(/<(object|embed)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+          .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+
+        // Replace img tags with local embedded data URIs or shields.io offline pills
+        out = out.replace(/<img\b([^>]*?)\/?>/gi, (full, attrs) => {
+          const srcMatch = attrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+          if (!srcMatch) return full;
+          const src = (srcMatch[1] || srcMatch[2] || srcMatch[3] || "").replace(/&amp;/g, "&");
+          const altMatch = attrs.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+          const alt = altMatch ? (altMatch[1] || altMatch[2] || "") : "";
+
+          if (/^https:\/\/img\.shields\.io\//i.test(src)) {
+            const pill = buildShieldPillHtml(src);
+            if (pill) return pill;
+          }
+          if (!/^(https?:|data:)/i.test(src)) {
+            const embedded = getFileByRelPath(src);
+            if (embedded) {
+              const newAttrs = attrs.replace(srcMatch[0], `src="${toDataUri(embedded)}"`);
+              return `<img ${newAttrs} />`;
+            }
+            return `<span class="missing-asset" title="Missing in .sh bundle">[Missing: ${escapeHtml(alt || src)}]</span>`;
+          }
+          return full;
+        });
+        return out;
+      }
+
+      function inlineMarkdown(text) {
+        // Protect existing inline HTML tags from escaping? No — GitHub README mixes HTML and MD.
+        // We handle inline code, bold, italic, links, and MD images carefully.
+        let s = text;
+        // Code spans first
+        const codes = [];
+        s = s.replace(/`([^`]+)`/g, (_, code) => {
+          const idx = codes.length;
+          codes.push(`<code>${escapeHtml(code)}</code>`);
+          return `\x00C${idx}\x00`;
+        });
+        // MD images ![alt](url)
+        s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => {
+          const clean = url.trim();
+          if (/^https:\/\/img\.shields\.io\//i.test(clean)) {
+            const pill = buildShieldPillHtml(clean);
+            if (pill) return pill;
+          }
+          if (!/^(https?:|data:)/i.test(clean)) {
+            const emb = getFileByRelPath(clean);
+            if (emb) return `<img src="${toDataUri(emb)}" alt="${escapeHtml(alt)}" style="max-width:100%" />`;
+          }
+          return `<img src="${escapeHtml(clean)}" alt="${escapeHtml(alt)}" style="max-width:100%" />`;
+        });
+        // Links [label](url)
+        s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) =>
+          `<a href="${escapeHtml(url.trim())}" target="_blank" rel="noopener noreferrer">${label}</a>`
+        );
+        // Bold + Italic
+        s = s.replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>");
+        s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+        // Restore code spans
+        s = s.replace(/\x00C(\d+)\x00/g, (_, i) => codes[Number(i)]);
+        return s;
+      }
+
+      function renderMarkdownToHtml(md) {
+        // Strip HTML comments
+        const lines = md.replace(/\r\n?/g, "\n").replace(/<!--[\s\S]*?-->/g, "").split("\n");
+        const out = [];
+        let i = 0;
+
+        while (i < lines.length) {
+          const line = lines[i];
+          const trimmed = line.trim();
+
+          if (!trimmed) { i++; continue; }
+
+          // Fenced code block
+          if (trimmed.startsWith("```")) {
+            const buf = [];
+            i++;
+            while (i < lines.length && !lines[i].trim().startsWith("```")) {
+              buf.push(lines[i]);
+              i++;
+            }
+            i++;
+            out.push(`<pre><code>${escapeHtml(buf.join("\n"))}</code></pre>`);
+            continue;
+          }
+
+          // Raw HTML block (table, div, section, etc.)
+          if (/^<(div|table|section|details|p|h[1-6]|br|hr|center|img|a)\b/i.test(trimmed)) {
+            const htmlLines = [];
+            if (/^<(br|hr|img)\b/i.test(trimmed) || /<\/(div|table|p|h[1-6]|center|a)>$/i.test(trimmed)) {
+              htmlLines.push(line);
+              i++;
+            } else {
+              const tagMatch = trimmed.match(/^<([a-z0-9]+)/i);
+              const tag = tagMatch ? tagMatch[1].toLowerCase() : "";
+              let depth = 0;
+              const openRe = new RegExp(`<${tag}\\b[^>]*>`, "gi");
+              const closeRe = new RegExp(`</${tag}>`, "gi");
+              while (i < lines.length) {
+                const cur = lines[i];
+                htmlLines.push(cur);
+                depth += (cur.match(openRe) || []).length;
+                depth -= (cur.match(closeRe) || []).length;
+                i++;
+                if (depth <= 0) break;
+              }
+            }
+            out.push(sanitizeAndInlineHtml(htmlLines.join("\n")));
+            continue;
+          }
+
+          // Headings
+          const hm = line.match(/^(#{1,6})\s+(.*)$/);
+          if (hm) {
+            const lvl = hm[1].length;
+            out.push(`<h${lvl}>${inlineMarkdown(hm[2])}</h${lvl}>`);
+            i++;
+            continue;
+          }
+
+          // Horizontal rule
+          if (/^([-*_])\1{2,}\s*$/.test(trimmed)) {
+            out.push("<hr />");
+            i++;
+            continue;
+          }
+
+          // Markdown table
+          if (line.includes("|") && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?(\s*\|\s*:?-{2,}:?)+\s*\|?\s*$/.test(lines[i + 1])) {
+            const parseRow = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+            const headers = parseRow(line);
+            i += 2;
+            const rows = [];
+            while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+              rows.push(parseRow(lines[i]));
+              i++;
+            }
+            let tbl = `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${inlineMarkdown(h)}</th>`).join("")}</tr></thead><tbody>`;
+            rows.forEach((r) => {
+              tbl += `<tr>${r.map((c) => `<td>${inlineMarkdown(c)}</td>`).join("")}</tr>`;
+            });
+            tbl += "</tbody></table></div>";
+            out.push(tbl);
+            continue;
+          }
+
+          // Blockquote
+          if (trimmed.startsWith(">")) {
+            const bq = [];
+            while (i < lines.length && lines[i].trim().startsWith(">")) {
+              bq.push(lines[i].trim().replace(/^>\s?/, ""));
+              i++;
+            }
+            out.push(`<blockquote>${inlineMarkdown(bq.join(" "))}</blockquote>`);
+            continue;
+          }
+
+          // Unordered list
+          if (/^[-*+]\s+/.test(trimmed)) {
+            const items = [];
+            while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+              items.push(lines[i].trim().replace(/^[-*+]\s+/, ""));
+              i++;
+            }
+            out.push(`<ul>${items.map((it) => `<li>${inlineMarkdown(it)}</li>`).join("")}</ul>`);
+            continue;
+          }
+
+          // Ordered list
+          if (/^\d+\.\s+/.test(trimmed)) {
+            const items = [];
+            while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+              items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+              i++;
+            }
+            out.push(`<ol>${items.map((it) => `<li>${inlineMarkdown(it)}</li>`).join("")}</ol>`);
+            continue;
+          }
+
+          // Paragraph
+          const pLines = [];
+          while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|[-*+]\s|\d+\.\s|>|<div|<table|<h[1-6]|<hr)/i.test(lines[i].trim())) {
+            pLines.push(lines[i].trim());
+            i++;
+          }
+          if (pLines.length === 0) {
+            out.push(`<p>${inlineMarkdown(line)}</p>`);
+            i++;
+          } else {
+            out.push(`<p>${inlineMarkdown(pLines.join(" "))}</p>`);
+          }
+        }
+
+        return out.join("\n");
+      }
+
+      function buildMarkdownPreviewDoc(mdContent, title = "Markdown Preview") {
+        const theme = document.documentElement.getAttribute("data-theme") || "dark";
+        const bodyHtml = renderMarkdownToHtml(mdContent);
+        const isLight = theme === "light";
+        return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title>
+<style>
+  :root {
+    --bg: ${isLight ? "#ffffff" : "#0d1117"};
+    --subtle: ${isLight ? "#f6f8fa" : "#161b22"};
+    --border: ${isLight ? "#d0d7de" : "#30363d"};
+    --text: ${isLight ? "#1f2328" : "#e6edf3"};
+    --muted: ${isLight ? "#59636e" : "#8b949e"};
+    --link: ${isLight ? "#0969da" : "#2f81f7"};
+    --code-bg: ${isLight ? "rgba(175,184,193,0.25)" : "rgba(110,118,129,0.25)"};
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 28px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.58; font-size: 14px;
+  }
+  h1, h2 { border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 22px; }
+  h3 { margin-top: 16px; }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--code-bg); padding: 2px 5px; border-radius: 5px; font-size: 0.88em; }
+  pre { background: var(--subtle); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid var(--border); padding: 8px 11px; vertical-align: top; }
+  th { background: var(--subtle); text-align: left; }
+  tr:nth-child(even) td { background: ${isLight ? "#f6f8fa" : "rgba(22,27,34,0.65)"}; }
+  img { max-width: 100%; height: auto; border-radius: 6px; }
+  blockquote { margin: 10px 0; padding: 4px 14px; border-left: 4px solid var(--border); color: var(--muted); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 4px 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+  .table-wrap { overflow-x: auto; }
+  .offline-shield {
+    display: inline-flex; font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; border-radius: 4px; overflow: hidden; margin: 2px 3px 2px 0;
+    vertical-align: middle; line-height: 1;
+  }
+  .os-l { background: #161b22; color: #e6edf3; padding: 6px 8px; }
+  .os-v { color: #fff; padding: 6px 8px; }
+  .missing-asset {
+    display: inline-block; padding: 3px 8px; font-size: 11px; border-radius: 5px;
+    border: 1px dashed #f85149; color: #f85149; background: rgba(248,81,73,0.1);
+  }
+</style></head><body>${bodyHtml}</body></html>`;
+      }
+
+      function buildHtmlPreviewDoc(htmlContent) {
+        // Replace relative image/src references with embedded bundle files
+        return htmlContent.replace(/(src|href)\s*=\s*(["'])([^"']+)\2/gi, (full, attr, q, url) => {
+          if (/^(https?:|data:|#|mailto:)/i.test(url)) return full;
+          const emb = getFileByRelPath(url);
+          if (emb) return `${attr}=${q}${toDataUri(emb)}${q}`;
+          return full;
+        });
+      }
+
+      // ========================
+      // SIDEBAR RENDERING
+      // ========================
+      function renderSidebar() {
+        const list = $("sidebarList");
+        if (!state.loaded) {
+          list.innerHTML = `<div style="padding:18px 12px;font-size:0.78rem;color:var(--text-muted);text-align:center;">Load a <strong>.sh</strong> file or click <strong>Load Demo</strong> to inspect its embedded images, templates, and variables.</div>`;
+          return;
+        }
+
+        const q = state.filter.trim().toLowerCase();
+        const files = state.segments.filter((s) => s.type === "file");
+        const scripts = state.segments.filter((s) => s.type === "script");
+        const imgs = files.filter(isImageFile);
+        const docs = files.filter((s) => !isImageFile(s));
+        const vars = extractVariables();
+
+        let html = `<div class="nav-group"><div class="nav-group-title"><span>Workspace</span></div>`;
+        const views = [
+          { id: "__overview__", icon: "OV", cls: "ic-md", label: "Overview & Assets", meta: `${files.length}` },
+          { id: "__bundle__", icon: "PR", cls: "ic-img", label: "Combined Preview", meta: "" },
+          { id: "__vars__", icon: "$V", cls: "ic-cfg", label: "Script Variables", meta: `${vars.length}` },
+          { id: "__diff__", icon: "+-", cls: "ic-sh", label: "Changes & Diff", meta: state.dirty ? "*" : "" },
+          { id: "__raw__", icon: "SH", cls: "ic-sh", label: "Raw .sh Editor", meta: "" }
+        ];
+        for (const v of views) {
+          html += `<button type="button" class="nav-item ${state.selectedId === v.id ? "active" : ""}" data-sel="${v.id}">
+            <span class="nav-icon ${v.cls}">${v.icon}</span>
+            <span class="nav-label">${v.label}</span>
+            <span class="nav-meta">${v.meta}</span>
+          </button>`;
+        }
+        html += `</div>`;
+
+        const matchQ = (txt) => !q || txt.toLowerCase().includes(q);
+        const filtImgs = imgs.filter((s) => matchQ(s.path));
+        if (filtImgs.length > 0) {
+          html += `<div class="nav-group"><div class="nav-group-title"><span>Images &amp; SVGs</span><span>${filtImgs.length}</span></div>`;
+          for (const f of filtImgs) {
+            const ic = fileIconInfo(f);
+            const mod = state.originalFilesMap[f.path] !== f.content;
+            html += `<button type="button" class="nav-item ${state.selectedId === f.id ? "active" : ""}" data-sel="${f.id}">
+              <span class="nav-icon ${ic.cls}">${ic.txt}</span>
+              <span class="nav-label" title="${escapeHtml(f.path)}">${escapeHtml(f.path)}</span>
+              ${mod ? `<span class="dot-mod" title="Modified"></span>` : ""}
+            </button>`;
+          }
+          html += `</div>`;
+        }
+
+        const filtDocs = docs.filter((s) => matchQ(s.path));
+        if (filtDocs.length > 0) {
+          html += `<div class="nav-group"><div class="nav-group-title"><span>Templates &amp; Files</span><span>${filtDocs.length}</span></div>`;
+          for (const f of filtDocs) {
+            const ic = fileIconInfo(f);
+            const mod = state.originalFilesMap[f.path] !== f.content;
+            html += `<button type="button" class="nav-item ${state.selectedId === f.id ? "active" : ""}" data-sel="${f.id}">
+              <span class="nav-icon ${ic.cls}">${ic.txt}</span>
+              <span class="nav-label" title="${escapeHtml(f.path)}">${escapeHtml(f.path)}</span>
+              ${mod ? `<span class="dot-mod" title="Modified"></span>` : ""}
+            </button>`;
+          }
+          html += `</div>`;
+        }
+
+        const filtScripts = scripts.filter((_, idx) => matchQ(`script block ${idx + 1}`) || matchQ(scripts[idx].text));
+        if (filtScripts.length > 0) {
+          html += `<div class="nav-group"><div class="nav-group-title"><span>Shell Code Blocks</span><span>${scripts.length}</span></div>`;
+          scripts.forEach((s, idx) => {
+            if (!matchQ(`script block ${idx + 1}`) && !matchQ(s.text)) return;
+            const firstLine = (s.text.split("\n").find((l) => l.trim() && !l.trim().startsWith("#!")) || "Commands").trim().slice(0, 26);
+            html += `<button type="button" class="nav-item ${state.selectedId === s.id ? "active" : ""}" data-sel="${s.id}">
+              <span class="nav-icon ic-sh">$_</span>
+              <span class="nav-label" title="${escapeHtml(firstLine)}">Block ${idx + 1}: ${escapeHtml(firstLine)}</span>
+            </button>`;
+          });
+          html += `</div>`;
+        }
+
+        list.innerHTML = html;
+        list.querySelectorAll("[data-sel]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedId = btn.dataset.sel;
+            renderSidebar();
+            renderMain();
+          });
+        });
+      }
+
+      // ========================
+      // MAIN WORKSPACE RENDERING
+      // ========================
+      function renderLanding() {
+        $("mainPane").innerHTML = `
+          <div class="landing">
+            <div id="landingDrop" class="dropzone-big" tabindex="0" role="button">
+              <div style="font-size:2.4rem;line-height:1;">&#128196;</div>
+              <h2>Drop a .sh file here to inspect &amp; modify it</h2>
+              <p>100% offline in your browser — parses heredocs, SVGs, Base64 PNG/JPG images, Markdown/HTML templates, and shell variables.</p>
+              <div class="landing-actions">
+                <button type="button" class="primary" id="landOpenBtn">Browse .sh File</button>
+                <button type="button" class="success" id="landDemoBtn">Load Demo (push-profile.sh)</button>
+                <button type="button" id="landPasteBtn">Paste Raw .sh</button>
+                <button type="button" id="landBlankBtn">Start Blank Script</button>
+              </div>
+            </div>
+            <div class="feature-grid">
+              <div class="feature-card">
+                <strong>&#128444; Images &amp; SVGs</strong>
+                <span>Visual preview, live SVG code &amp; color picker, or swap in any PNG/JPG/WebP (auto Base64).</span>
+              </div>
+              <div class="feature-card">
+                <strong>&#128221; Templates &amp; Live Docs</strong>
+                <span>Offline Markdown &amp; HTML preview with embedded assets resolved automatically, plus starter templates.</span>
+              </div>
+              <div class="feature-card">
+                <strong>&#9989; Safe .sh Export</strong>
+                <span>LF line endings, delimiter collision guard, auto <code>mkdir -p</code>, diff view, and lint checks.</span>
+              </div>
+            </div>
+          </div>`;
+
+        $("landOpenBtn").addEventListener("click", (e) => { e.stopPropagation(); $("shFileInput").click(); });
+        $("landDemoBtn").addEventListener("click", (e) => { e.stopPropagation(); loadDemoScript(); });
+        $("landPasteBtn").addEventListener("click", (e) => { e.stopPropagation(); openModal("pasteModal"); });
+        $("landBlankBtn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          loadScript(`#!/usr/bin/env bash\nset -euo pipefail\n\nPROJECT_NAME="my-project"\nmkdir -p "$PROJECT_NAME"\ncd "$PROJECT_NAME"\n\n# ---------- README.md ----------\ncat > README.md <<'EOF'\n# My Project\n\nCreated with .SH Studio.\nEOF\n`, "new-script.sh");
+          showToast("Created blank .sh script.");
+        });
+        $("landingDrop").addEventListener("click", () => $("shFileInput").click());
+      }
+
+      function renderOverview() {
+        const files = state.segments.filter((s) => s.type === "file");
+        const imgs = files.filter(isImageFile);
+        const docs = files.filter((s) => !isImageFile(s));
+        const scripts = state.segments.filter((s) => s.type === "script");
+        const serialized = serializeScript();
+        const totalBytes = new TextEncoder().encode(serialized).length;
+
+        let html = `
+          <div class="pane-toolbar">
+            <div class="pane-title-wrap">
+              <strong>Overview &amp; Embedded Assets</strong>
+              <span class="pill">${escapeHtml(state.fileName)}</span>
+            </div>
+            <div class="pane-controls">
+              <button type="button" class="sm" id="ovBundleBtn">Combined Preview</button>
+              <button type="button" class="sm" id="ovAddFileBtn">+ Add File/Image</button>
+              <button type="button" class="sm" id="ovAddTplBtn">+ Template</button>
+            </div>
+          </div>
+          <div class="pane-body">
+            <div class="panel-pad">
+              <div class="stat-grid">
+                <div class="stat-card"><div class="lbl">Embedded Files</div><div class="val">${files.length}</div></div>
+                <div class="stat-card"><div class="lbl">Images / SVGs</div><div class="val">${imgs.length}</div></div>
+                <div class="stat-card"><div class="lbl">Docs / Templates</div><div class="val">${docs.length}</div></div>
+                <div class="stat-card"><div class="lbl">Shell Blocks</div><div class="val">${scripts.length}</div></div>
+                <div class="stat-card"><div class="lbl">Export Size</div><div class="val">${formatBytes(totalBytes)}</div></div>
+              </div>`;
+
+        if (imgs.length > 0) {
+          html += `<h3 style="margin:6px 0 10px;font-size:0.92rem;">Images &amp; SVGs (click to view or edit)</h3><div class="asset-grid">`;
+          for (const img of imgs) {
+            html += `<div class="asset-tile" data-open="${img.id}">
+              <div class="asset-thumb bg-checker"><img src="${toDataUri(img)}" alt="${escapeHtml(img.path)}" /></div>
+              <div class="asset-tile-body">
+                <strong>${escapeHtml(img.path)}</strong>
+                <span>${isSvgFile(img) ? "SVG Vector" : escapeHtml(img.mime)} • ${formatBytes(segByteSize(img))}</span>
+              </div>
+            </div>`;
+          }
+          html += `</div>`;
+        }
+
+        if (docs.length > 0) {
+          html += `<h3 style="margin:22px 0 10px;font-size:0.92rem;">Templates, Markdown &amp; Config Files</h3><div class="asset-grid">`;
+          for (const d of docs) {
+            const ic = fileIconInfo(d);
+            html += `<div class="asset-tile" data-open="${d.id}">
+              <div class="asset-thumb" style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);align-items:flex-start;justify-content:flex-start;text-align:left;white-space:pre-wrap;overflow:hidden;">${escapeHtml(d.content.slice(0, 260))}</div>
+              <div class="asset-tile-body">
+                <strong><span class="nav-icon ${ic.cls}" style="width:16px;height:16px;font-size:0.6rem;vertical-align:middle;margin-right:4px;">${ic.txt}</span>${escapeHtml(d.path)}</strong>
+                <span>${d.content.split("\n").length} lines • ${formatBytes(segByteSize(d))}</span>
+              </div>
+            </div>`;
+          }
+          html += `</div>`;
+        }
+
+        html += `</div></div>`;
+        $("mainPane").innerHTML = html;
+
+        $("ovBundleBtn").addEventListener("click", () => { state.selectedId = "__bundle__"; renderSidebar(); renderMain(); });
+        $("ovAddFileBtn").addEventListener("click", () => $("addFilesInput").click());
+        $("ovAddTplBtn").addEventListener("click", () => openModal("tplModal"));
+        $("mainPane").querySelectorAll("[data-open]").forEach((el) => {
+          el.addEventListener("click", () => {
+            state.selectedId = el.dataset.open;
+            renderSidebar();
+            renderMain();
+          });
+        });
+      }
+
+      function renderCombinedPreview() {
+        const readme = state.segments.find((s) => s.type === "file" && /(^|\/)README\.md$/i.test(s.path));
+        const indexHtml = state.segments.find((s) => s.type === "file" && /(^|\/)index\.html?$/i.test(s.path));
+        const target = readme || indexHtml;
+
+        let toolbarRight = `<button type="button" class="sm primary" id="dlPreviewHtmlBtn" ${!target ? "disabled" : ""}>Download Standalone .html</button>`;
+        let body = "";
+        if (!target) {
+          body = `<div class="panel-pad"><div class="info-card"><h3>No README.md or index.html found</h3><p style="font-size:0.86rem;color:var(--text-muted);margin-top:6px;">Add a <code>README.md</code> or <code>index.html</code> (via <strong>+ Template</strong> or <strong>+ Add File/Img</strong>) to see a full combined preview with all embedded images inlined.</p></div></div>`;
+        } else {
+          body = `<iframe id="bundleIframe" class="preview-iframe" sandbox="${isHtmlFile(target) ? "allow-scripts" : ""}"></iframe>`;
+        }
+
+        $("mainPane").innerHTML = `
+          <div class="pane-toolbar">
+            <div class="pane-title-wrap">
+              <strong>Combined Preview</strong>
+              ${target ? `<span class="pill ok">${escapeHtml(target.path)}</span>` : ""}
+            </div>
+            <div class="pane-controls">${toolbarRight}</div>
+          </div>
+          <div class="pane-body" style="display:flex;flex-direction:column;">${body}</div>`;
+
+        if (target) {
+          const iframe = $("bundleIframe");
+          iframe.srcdoc = isMarkdownFile(target)
+            ? buildMarkdownPreviewDoc(target.content, target.path)
+            : buildHtmlPreviewDoc(target.content);
+          $("dlPreviewHtmlBtn").addEventListener("click", () => downloadStandalonePreviewHtml(target));
+        }
+      }
+
+      function downloadStandalonePreviewHtml(target) {
+        const doc = isMarkdownFile(target)
+          ? buildMarkdownPreviewDoc(target.content, `${state.fileName} — Preview`)
+          : buildHtmlPreviewDoc(target.content);
+        const outName = state.fileName.replace(/\.sh$/i, "") + "-preview.html";
+        downloadTextFile(doc, outName, "text/html;charset=utf-8");
+        showToast(`Downloaded ${outName}`);
+      }
+
+      function renderVariablesView() {
+        const vars = extractVariables();
+        let html = `
+          <div class="pane-toolbar">
+            <div class="pane-title-wrap">
+              <strong>Shell Variables</strong>
+              <span class="pill">${vars.length} detected</span>
+            </div>
+            <div class="pane-controls">
+              <button type="button" class="sm" id="addVarBtn">+ Add Variable</button>
+            </div>
+          </div>
+          <div class="pane-body">
+            <div class="panel-pad">
+              <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;">Edit top-level Bash variables found in the script. Changes update the raw shell block immediately.</p>`;
+
+        if (vars.length === 0) {
+          html += `<div class="info-card">No top-level <code>NAME="value"</code> variables detected. Click <strong>+ Add Variable</strong> or edit a Shell Code Block directly.</div>`;
+        } else {
+          vars.forEach((v, idx) => {
+            html += `<div class="var-row">
+              <span class="var-name">$${escapeHtml(v.name)}</span>
+              <input type="text" data-vidx="${idx}" value="${escapeHtml(v.value)}" style="font-family:var(--font-mono);" />
+              <button type="button" class="sm" data-vrep="${idx}" title="Replace old value across all embedded files">Sync Everywhere</button>
+            </div>`;
+          });
+        }
+        html += `</div></div>`;
+        $("mainPane").innerHTML = html;
+
+        $("mainPane").querySelectorAll("[data-vidx]").forEach((inp) => {
+          const v = vars[Number(inp.dataset.vidx)];
+          let oldVal = v.value;
+          inp.addEventListener("focus", () => { oldVal = inp.value; });
+          inp.addEventListener("change", () => {
+            const seg = state.segments.find((s) => s.id === v.segId);
+            if (!seg) return;
+            pushUndo();
+            const lines = seg.text.split("\n");
+            const q = v.quote || (/\s/.test(inp.value) ? '"' : "");
+            lines[v.lineIdx] = `${v.name}=${q}${inp.value}${q}`;
+            seg.text = lines.join("\n");
+            v.value = inp.value;
+            markDirty();
+            showToast(`Updated ${v.name}`);
+          });
+        });
+
+        $("mainPane").querySelectorAll("[data-vrep]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const v = vars[Number(btn.dataset.vrep)];
+            openModal("findModal");
+            $("findQuery").value = v.value;
+            $("replaceQuery").value = v.value;
+            updateFindCount();
+          });
+        });
+
+        $("addVarBtn").addEventListener("click", () => {
+          const name = prompt("Variable name (e.g. REPO_NAME):");
+          if (!name || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name.trim())) return;
+          const val = prompt(`Value for ${name.trim()}:`, "");
+          if (val === null) return;
+          pushUndo();
+          let firstScript = state.segments.find((s) => s.type === "script");
+          const line = `${name.trim()}="${val}"`;
+          if (firstScript) {
+            const lines = firstScript.text.split("\n");
+            const insertAt = lines[0]?.startsWith("#!") ? 1 : 0;
+            lines.splice(insertAt, 0, line);
+            firstScript.text = lines.join("\n");
+          } else {
+            state.segments.unshift({ id: nextId("sh"), type: "script", text: `#!/usr/bin/env bash\n${line}` });
+          }
+          markDirty();
+          renderSidebar();
+          renderVariablesView();
+          showToast(`Added ${name.trim()}`);
+        });
+      }
+
+      // Simple line diff (Myers/LCS trimmed for fast browser execution)
+      function computeLineDiff(oldText, newText) {
+        const a = oldText.replace(/\r\n?/g, "\n").split("\n");
+        const b = newText.replace(/\r\n?/g, "\n").split("\n");
+        // Common prefix / suffix trim keeps big SVGs fast
+        let start = 0;
+        while (start < a.length && start < b.length && a[start] === b[start]) start++;
+        let endA = a.length - 1;
+        let endB = b.length - 1;
+        while (endA >= start && endB >= start && a[endA] === b[endB]) { endA--; endB--; }
+
+        const res = [];
+        for (let i = 0; i < start; i++) res.push({ t: "ctx", l: i + 1, s: a[i] });
+
+        const midA = a.slice(start, endA + 1);
+        const midB = b.slice(start, endB + 1);
+
+        if (midA.length * midB.length > 160000) {
+          midA.forEach((s, idx) => res.push({ t: "del", l: start + idx + 1, s }));
+          midB.forEach((s, idx) => res.push({ t: "add", l: start + idx + 1, s }));
+        } else {
+          // LCS DP
+          const m = midA.length, n = midB.length;
+          const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+          for (let i = m - 1; i >= 0; i--) {
+            for (let j = n - 1; j >= 0; j--) {
+              dp[i][j] = midA[i] === midB[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+          }
+          let i = 0, j = 0;
+          while (i < m && j < n) {
+            if (midA[i] === midB[j]) {
+              res.push({ t: "ctx", l: start + i + 1, s: midA[i] });
+              i++; j++;
+            } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+              res.push({ t: "del", l: start + i + 1, s: midA[i] });
+              i++;
+            } else {
+              res.push({ t: "add", l: start + j + 1, s: midB[j] });
+              j++;
+            }
+          }
+          while (i < m) { res.push({ t: "del", l: start + i + 1, s: midA[i] }); i++; }
+          while (j < n) { res.push({ t: "add", l: start + j + 1, s: midB[j] }); j++; }
+        }
+        for (let i = endA + 1; i < a.length; i++) res.push({ t: "ctx", l: i + 1, s: a[i] });
+        return res;
+      }
+
+      function renderDiffView() {
+        const curRaw = serializeScript();
+        const diff = computeLineDiff(state.originalRaw, curRaw);
+        const added = diff.filter((d) => d.t === "add").length;
+        const removed = diff.filter((d) => d.t === "del").length;
+        const changedOnly = diff.filter((d, idx) => {
+          if (d.t !== "ctx") return true;
+          for (let k = Math.max(0, idx - 2); k <= Math.min(diff.length - 1, idx + 2); k++) {
+            if (diff[k].t !== "ctx") return true;
+          }
+          return false;
+        });
+
+        let html = `
+          <div class="pane-toolbar">
+            <div class="pane-title-wrap">
+              <strong>Changes &amp; Diff vs Original</strong>
+              <span class="pill ok">+${added}</span>
+              <span class="pill err">-${removed}</span>
+            </div>
+            <div class="pane-controls">
+              <button type="button" class="sm danger" id="resetOrigBtn" ${!state.dirty ? "disabled" : ""}>Revert All Changes</button>
+            </div>
+          </div>
+          <div class="pane-body">
+            <div class="panel-pad">`;
+
+        if (added === 0 && removed === 0) {
+          html += `<div class="info-card">No changes yet compared to the originally loaded <code>${escapeHtml(state.fileName)}</code>.</div>`;
+        } else {
+          html += `<div class="diff-box">${changedOnly.map((d) =>
+            `<div class="diff-line ${d.t}"><span class="diff-ln">${d.l}</span><span>${d.t === "add" ? "+" : d.t === "del" ? "-" : " "} ${escapeHtml(d.s)}</span></div>`
+          ).join("")}</div>`;
+        }
+        html += `</div></div>`;
+        $("mainPane").innerHTML = html;
+
+        $("resetOrigBtn").addEventListener("click", () => {
+          if (!confirm("Discard all edits and revert to the original loaded .sh script?")) return;
+          loadScript(state.originalRaw, state.fileName);
+          showToast("Reverted to original.");
+        });
+      }
+
+      function renderRawEditor() {
+        const raw = serializeScript();
+        $("mainPane").innerHTML = `
+          <div class="pane-toolbar">
+            <div class="pane-title-wrap">
+              <strong>Raw .sh Script</strong>
+              <span class="pill">${raw.split("\n").length} lines • ${formatBytes(new TextEncoder().encode(raw).length)}</span>
+            </div>
+            <div class="pane-controls">
+              <button type="button" class="sm" id="rawCopyBtn">Copy .sh</button>
+              <button type="button" class="sm primary" id="rawApplyBtn">Apply &amp; Re-parse</button>
+            </div>
+          </div>
+          <div class="pane-body" style="display:flex;flex-direction:column;">
+            <textarea id="rawEditor" class="code-editor" spellcheck="false"></textarea>
+            <div class="editor-status">
+              <span>Edit the entire .sh script directly, then click <strong>Apply &amp; Re-parse</strong> to sync sidebar views.</span>
+              <span>LF (\n)</span>
+            </div>
+          </div>`;
+
+        const ed = $("rawEditor");
+        ed.value = raw;
+        $("rawCopyBtn").addEventListener("click", () => copyText(ed.value, "Copied raw .sh script!"));
+        $("rawApplyBtn").addEventListener("click", () => {
+          pushUndo();
+          state.segments = parseShellScript(ed.value);
+          markDirty();
+          renderSidebar();
+          showToast("Re-parsed script successfully.");
+        });
+      }
+
+      function renderScriptBlockEditor(seg) {
+        const idx = state.segments.filter((s) => s.type === "script").indexOf(seg);
+        $("mainPane").innerHTML = `
+          <div class="pane-toolbar">
+            <div class="pane-title-wrap">
+              <strong>Shell Code Block #${idx + 1}</strong>
+              <span class="pill">bash</span>
+            </div>
+            <div class="pane-controls">
+              <button type="button" class="sm" id="sbMoveUp">Move Up</button>
+              <button type="button" class="sm" id="sbMoveDown">Move Down</button>
+              <button type="button" class="sm danger" id="sbDelete">Delete Block</button>
+            </div>
+          </div>
+          <div class="pane-body" style="display:flex;flex-direction:column;">
+            <textarea id="sbEditor" class="code-editor" spellcheck="false"></textarea>
+            <div class="editor-status">
+              <span id="sbStats"></span>
+              <span>Direct shell commands (outside heredoc files)</span>
+            </div>
+          </div>`;
+
+        const ed = $("sbEditor");
+        ed.value = seg.text;
+        const upd = () => {
+          $("sbStats").textContent = `${ed.value.split("\n").length} lines • ${ed.value.length} chars`;
+        };
+        upd();
+        let undoCaptured = false;
+        ed.addEventListener("input", () => {
+          if (!undoCaptured) { pushUndo(); undoCaptured = true; }
+          seg.text = ed.value;
+          markDirty();
+          upd();
+        });
+        $("sbMoveUp").addEventListener("click", () => moveSegment(seg.id, -1));
+        $("sbMoveDown").addEventListener("click", () => moveSegment(seg.id, 1));
+        $("sbDelete").addEventListener("click", () => deleteSegment(seg.id));
+      }
+
+      function extractSvgColors(svgText) {
+        const re = /#[0-9a-fA-F]{6}\b/g;
+        const seen = new Map();
+        let m;
+        while ((m = re.exec(svgText)) !== null) {
+          const hex = m[0].toLowerCase();
+          seen.set(hex, (seen.get(hex) || 0) + 1);
+        }
+        return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24);
+      }
+
+      function renderFileEditor(seg) {
+        const isImg = isImageFile(seg);
+        const isSvg = isSvgFile(seg);
+        const isMd = isMarkdownFile(seg);
+        const isHtml = isHtmlFile(seg);
+        const isJson = /\.json$/i.test(seg.path);
+        const hasPreview = isImg || isMd || isHtml;
+
+        if (!hasPreview) state.viewMode = "edit";
+        else if (isImg && !isSvg) state.viewMode = "split";
+
+        let modeBtns = hasPreview ? `
+          <div class="seg-group">
+            <button type="button" class="${state.viewMode === "edit" ? "active" : ""}" data-mode="edit">Edit</button>
+            <button type="button" class="${state.viewMode === "split" ? "active" : ""}" data-mode="split">Split</button>
+            <button type="button" class="${state.viewMode === "preview" ? "active" : ""}" data-mode="preview">Preview</button>
+          </div>` : "";
+
+        $("mainPane").innerHTML = `
+          <div class="pane-toolbar">
+            <div class="pane-title-wrap">
+              <input id="filePathInp" class="pane-path-input" type="text" value="${escapeHtml(seg.path)}" title="Rename embedded file path" />
+              <span class="pill">${seg.encoding === "base64" ? "base64" : (seg.quoted ? `'${escapeHtml(seg.delim)}'` : escapeHtml(seg.delim))}</span>
+              ${isImg ? `<button type="button" class="sm primary" id="replaceImgBtn">Replace Image</button>` : ""}
+              ${isJson ? `<button type="button" class="sm" id="fmtJsonBtn">Format JSON</button>` : ""}
+            </div>
+            <div class="pane-controls">
+              ${modeBtns}
+              <button type="button" class="sm" id="dlSingleBtn" title="Download this embedded file">Download</button>
+              <button type="button" class="sm" id="dupFileBtn" title="Duplicate file">Duplicate</button>
+              <button type="button" class="sm" id="mvUpBtn" title="Move up in .sh">&#9650;</button>
+              <button type="button" class="sm" id="mvDnBtn" title="Move down in .sh">&#9660;</button>
+              <button type="button" class="sm danger" id="delFileBtn" title="Delete from .sh">&times;</button>
+            </div>
+          </div>
+          <div class="pane-body">
+            <div id="splitWrap" class="split-view mode-${hasPreview ? state.viewMode : "edit"}">
+              <div class="editor-col" id="editorCol"></div>
+              <div class="preview-col" id="previewCol"></div>
+            </div>
+          </div>`;
+
+        // Wire toolbar controls
+        $("filePathInp").addEventListener("change", (e) => {
+          const newPath = normalizePath(e.target.value);
+          if (!newPath) { e.target.value = seg.path; return; }
+          const oldPath = seg.path;
+          pushUndo();
+          seg.path = newPath;
+          seg.mime = getMime(newPath);
+          if (seg.headerComment && seg.headerComment.includes(oldPath)) {
+            seg.headerComment = seg.headerComment.replace(oldPath, newPath);
+          }
+          markDirty();
+          renderSidebar();
+          renderFileEditor(seg);
+          showToast(`Renamed to ${newPath}`);
+        });
+
+        $("mainPane").querySelectorAll("[data-mode]").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.viewMode = b.dataset.mode;
+            renderFileEditor(seg);
+          });
+        });
+
+        if ($("replaceImgBtn")) {
+          $("replaceImgBtn").addEventListener("click", () => {
+            state.replaceTargetId = seg.id;
+            $("replaceImgInput").click();
+          });
+        }
+
+        $("dlSingleBtn").addEventListener("click", () => {
+          const name = seg.path.split("/").pop();
+          if (seg.encoding === "base64") {
+            const clean = seg.content.replace(/\s+/g, "");
+            const bin = atob(clean);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const blob = new Blob([bytes], { type: seg.mime });
+            triggerBlobDownload(blob, name);
+          } else {
+            downloadTextFile(seg.content, name, `${seg.mime};charset=utf-8`);
+          }
+          showToast(`Downloaded ${name}`);
+        });
+
+        $("dupFileBtn").addEventListener("click", () => {
+          pushUndo();
+          const copy = JSON.parse(JSON.stringify(seg));
+          copy.id = nextId("file");
+          const parts = copy.path.split(".");
+          copy.path = parts.length > 1
+            ? `${parts.slice(0, -1).join(".")}-copy.${parts[parts.length - 1]}`
+            : `${copy.path}-copy`;
+          copy.headerComment = `# ---------- ${copy.path} ----------`;
+          const idx = state.segments.indexOf(seg);
+          state.segments.splice(idx + 1, 0, copy);
+          state.selectedId = copy.id;
+          markDirty();
+          renderSidebar();
+          renderMain();
+          showToast(`Duplicated as ${copy.path}`);
+        });
+
+        $("mvUpBtn").addEventListener("click", () => moveSegment(seg.id, -1));
+        $("mvDnBtn").addEventListener("click", () => moveSegment(seg.id, 1));
+        $("delFileBtn").addEventListener("click", () => deleteSegment(seg.id));
+
+        // Populate Editor column
+        const edCol = $("editorCol");
+        if (seg.encoding === "base64") {
+          edCol.innerHTML = `
+            <div class="img-binary-box">
+              <div class="info-card">
+                <h3>Embedded Binary Image</h3>
+                <div class="meta-kv">
+                  <span>Path</span><span>${escapeHtml(seg.path)}</span>
+                  <span>MIME Type</span><span>${escapeHtml(seg.mime)}</span>
+                  <span>Encoded Size</span><span>${formatBytes(segByteSize(seg))}</span>
+                  <span>Dimensions</span><span id="binDims">Loading...</span>
+                </div>
+                <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="primary sm" id="binReplaceBtn">Upload Replacement Image</button>
+                  <button type="button" class="sm" id="binCopyB64Btn">Copy Base64</button>
+                </div>
+              </div>
+              <details class="info-card">
+                <summary style="cursor:pointer;font-size:0.82rem;font-weight:600;">Inspect / Edit Raw Base64 Payload</summary>
+                <textarea id="b64Editor" rows="12" style="width:100%;margin-top:10px;font-family:var(--font-mono);font-size:0.72rem;"></textarea>
+              </details>
+            </div>`;
+          $("binReplaceBtn").addEventListener("click", () => {
+            state.replaceTargetId = seg.id;
+            $("replaceImgInput").click();
+          });
+          $("binCopyB64Btn").addEventListener("click", () => copyText(seg.content.replace(/\s+/g, ""), "Copied Base64!"));
+          const b64Ed = $("b64Editor");
+          b64Ed.value = seg.content;
+          b64Ed.addEventListener("change", () => {
+            pushUndo();
+            seg.content = wrapBase64(b64Ed.value);
+            markDirty();
+            updatePreview();
+          });
+        } else {
+          edCol.innerHTML = `
+            <textarea id="fileEditor" class="code-editor ${isMd ? "wrap" : ""}" spellcheck="false"></textarea>
+            <div class="editor-status">
+              <span id="edStats"></span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <label class="checkbox-row" style="font-size:0.71rem;"><input id="wrapToggle" type="checkbox" ${isMd ? "checked" : ""} /> Wrap</label>
+                <button type="button" class="sm" id="copyFileBtn">Copy</button>
+              </div>
+            </div>`;
+
+          const ed = $("fileEditor");
+          ed.value = seg.content;
+          const updStats = () => {
+            const lines = ed.value.split("\n").length;
+            $("edStats").textContent = `${lines} lines • ${formatBytes(new TextEncoder().encode(ed.value).length)}`;
+          };
+          updStats();
+
+          let undoCaptured = false;
+          let previewTimer = null;
+          ed.addEventListener("input", () => {
+            if (!undoCaptured) { pushUndo(); undoCaptured = true; }
+            seg.content = ed.value;
+            markDirty();
+            updStats();
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(() => {
+              updatePreview();
+              if (isSvg) refreshSwatches();
+            }, 120);
+          });
+
+          $("wrapToggle").addEventListener("change", (e) => ed.classList.toggle("wrap", e.target.checked));
+          $("copyFileBtn").addEventListener("click", () => copyText(ed.value, "Copied file contents!"));
+
+          if ($("fmtJsonBtn")) {
+            $("fmtJsonBtn").addEventListener("click", () => {
+              try {
+                const parsed = JSON.parse(ed.value);
+                pushUndo();
+                ed.value = JSON.stringify(parsed, null, 2);
+                seg.content = ed.value;
+                markDirty();
+                updStats();
+                showToast("Formatted JSON.");
+              } catch (err) {
+                showToast(`Invalid JSON: ${err.message}`);
+              }
+            });
+          }
+        }
+
+        // Populate Preview column
+        const prCol = $("previewCol");
+        const refreshSwatches = () => {
+          const panel = $("svgSwatchPanel");
+          if (!panel) return;
+          const colors = extractSvgColors(seg.content);
+          const list = $("svgSwatchList");
+          if (colors.length === 0) {
+            list.innerHTML = `<span style="font-size:0.72rem;color:var(--text-muted);">No hex colors found.</span>`;
+            return;
+          }
+          list.innerHTML = colors.map(([hex, count]) => `
+            <label class="swatch-chip" title="Used ${count}x — click to recolor all occurrences">
+              <input type="color" value="${hex}" data-oldhex="${hex}" />
+              <span>${hex}</span>
+            </label>`).join("");
+          list.querySelectorAll("input[type='color']").forEach((inp) => {
+            let oldHex = inp.dataset.oldhex;
+            inp.addEventListener("change", () => {
+              const newHex = inp.value.toLowerCase();
+              if (newHex === oldHex) return;
+              pushUndo();
+              const re = new RegExp(oldHex, "gi");
+              seg.content = seg.content.replace(re, newHex);
+              oldHex = newHex;
+              const ed = $("fileEditor");
+              if (ed) ed.value = seg.content;
+              markDirty();
+              updatePreview();
+              refreshSwatches();
+              showToast(`Recolored ${inp.dataset.oldhex} → ${newHex}`);
+            });
+          });
+        };
+
+        const updatePreview = () => {
+          if (!hasPreview) return;
+          if (isImg) {
+            const imgEl = $("liveImgPreview");
+            if (!imgEl) return;
+            imgEl.src = toDataUri(seg);
+            if (state.imgZoom === "fit") {
+              imgEl.style.maxWidth = "100%";
+              imgEl.style.width = "auto";
+            } else {
+              imgEl.style.maxWidth = "none";
+              imgEl.style.width = `${state.imgZoom}%`;
+            }
+          } else if (isMd) {
+            const fr = $("liveFramePreview");
+            if (fr) fr.srcdoc = buildMarkdownPreviewDoc(seg.content, seg.path);
+          } else if (isHtml) {
+            const fr = $("liveFramePreview");
+            if (fr) fr.srcdoc = buildHtmlPreviewDoc(seg.content);
+          }
+        };
+
+        if (isImg) {
+          prCol.innerHTML = `
+            <div class="preview-bar">
+              <span id="imgMeta">Live Image Preview</span>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                <select id="imgBgSel" style="padding:3px 6px;font-size:0.72rem;">
+                  <option value="bg-checker" ${state.imgBg === "bg-checker" ? "selected" : ""}>Checker</option>
+                  <option value="bg-dark" ${state.imgBg === "bg-dark" ? "selected" : ""}>Dark</option>
+                  <option value="bg-light" ${state.imgBg === "bg-light" ? "selected" : ""}>Light</option>
+                </select>
+                <select id="imgZoomSel" style="padding:3px 6px;font-size:0.72rem;">
+                  <option value="fit" ${state.imgZoom === "fit" ? "selected" : ""}>Fit</option>
+                  <option value="50" ${state.imgZoom === "50" ? "selected" : ""}>50%</option>
+                  <option value="100" ${state.imgZoom === "100" ? "selected" : ""}>100%</option>
+                  <option value="150" ${state.imgZoom === "150" ? "selected" : ""}>150%</option>
+                  <option value="200" ${state.imgZoom === "200" ? "selected" : ""}>200%</option>
+                </select>
+              </div>
+            </div>
+            <div class="preview-stage">
+              <div id="imgCanvas" class="preview-canvas ${state.imgBg}">
+                <img id="liveImgPreview" alt="${escapeHtml(seg.path)}" />
+              </div>
+              ${isSvg ? `
+                <div id="svgSwatchPanel" class="swatch-panel">
+                  <div class="swatch-header"><span>SVG Color Palette (click any swatch to recolor)</span></div>
+                  <div id="svgSwatchList" class="swatch-list"></div>
+                </div>` : ""}
+            </div>`;
+
+          const imgEl = $("liveImgPreview");
+          imgEl.addEventListener("load", () => {
+            const dims = `${imgEl.naturalWidth} × ${imgEl.naturalHeight} px`;
+            const meta = $("imgMeta");
+            if (meta) meta.textContent = `${dims} • ${formatBytes(segByteSize(seg))}`;
+            const binDims = $("binDims");
+            if (binDims) binDims.textContent = dims;
+          });
+          $("imgBgSel").addEventListener("change", (e) => {
+            state.imgBg = e.target.value;
+            $("imgCanvas").className = `preview-canvas ${state.imgBg}`;
+          });
+          $("imgZoomSel").addEventListener("change", (e) => {
+            state.imgZoom = e.target.value;
+            updatePreview();
+          });
+          updatePreview();
+          if (isSvg) refreshSwatches();
+        } else if (isMd || isHtml) {
+          prCol.innerHTML = `
+            <div class="preview-bar">
+              <span>${isMd ? "Offline GitHub Markdown Preview (sandboxed, assets inlined)" : "Sandboxed HTML Preview"}</span>
+              <button type="button" class="sm" id="openFullPreviewBtn">Open Combined View</button>
+            </div>
+            <div class="preview-stage">
+              <iframe id="liveFramePreview" class="preview-iframe" sandbox="${isHtml ? "allow-scripts" : ""}"></iframe>
+            </div>`;
+          $("openFullPreviewBtn").addEventListener("click", () => {
+            state.selectedId = "__bundle__"; renderSidebar(); renderMain();
+          });
+          updatePreview();
+        }
+      }
+
+      function renderMain() {
+        if (!state.loaded) return renderLanding();
+        if (state.selectedId === "__overview__") return renderOverview();
+        if (state.selectedId === "__bundle__") return renderCombinedPreview();
+        if (state.selectedId === "__vars__") return renderVariablesView();
+        if (state.selectedId === "__diff__") return renderDiffView();
+        if (state.selectedId === "__raw__") return renderRawEditor();
+        const f = getSelectedFile();
+        if (f) return renderFileEditor(f);
+        const s = getSelectedScript();
+        if (s) return renderScriptBlockEditor(s);
+        state.selectedId = "__overview__";
+        renderOverview();
+      }
+
+      function moveSegment(id, delta) {
+        const idx = state.segments.findIndex((s) => s.id === id);
+        const target = idx + delta;
+        if (idx === -1 || target < 0 || target >= state.segments.length) return;
+        pushUndo();
+        const [item] = state.segments.splice(idx, 1);
+        state.segments.splice(target, 0, item);
+        markDirty();
+        renderSidebar();
+        showToast("Reordered section.");
+      }
+
+      function deleteSegment(id) {
+        const seg = state.segments.find((s) => s.id === id);
+        if (!seg) return;
+        const label = seg.type === "file" ? seg.path : "this shell block";
+        if (!confirm(`Remove "${label}" from the .sh script?`)) return;
+        pushUndo();
+        state.segments = state.segments.filter((s) => s.id !== id);
+        state.selectedId = "__overview__";
+        markDirty();
+        renderSidebar();
+        renderMain();
+        showToast(`Removed ${label}`);
+      }
+
+      // ========================
+      // TEMPLATES LIBRARY
+      // ========================
+      const TEMPLATES = [
+        {
+          id: "banner_svg",
+          name: "Hero Banner (SVG)",
+          path: "assets/banner.svg",
+          desc: "1168×186 dark voxel gradient banner with editable title & handle.",
+          make: (t, u) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1168 186" width="1168" height="186" role="img" aria-label="${escapeHtml(t)}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1724"/>
+      <stop offset="50%" stop-color="#142b3c"/>
+      <stop offset="100%" stop-color="#0e1c2b"/>
+    </linearGradient>
+    <clipPath id="r"><rect width="1168" height="186" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="1168" height="186" fill="url(#bg)"/>
+    <rect x="0" y="136" width="1168" height="50" fill="#2ea043" opacity="0.22"/>
+    <text x="584" y="88" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="40" font-weight="900" fill="#ffffff">${escapeHtml(t.toUpperCase())}</text>
+    <text x="584" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif" font-size="18" font-weight="600" fill="#7ee787">@${escapeHtml(u)} • Open Source Builder</text>
+    <rect x="1" y="1" width="1166" height="184" rx="14" fill="none" stroke="#30363d" stroke-width="2"/>
+  </g>
+</svg>`
+        },
+        {
+          id: "card_svg",
+          name: "Project Card (SVG)",
+          path: "assets/card-project.svg",
+          desc: "290×220 repository showcase card matching GitHub dark theme.",
+          make: (t) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 220" width="290" height="220" role="img" aria-label="${escapeHtml(t)}">
+  <rect width="290" height="220" rx="12" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+  <rect x="10" y="10" width="270" height="122" rx="8" fill="#13314a"/>
+  <rect x="85" y="42" width="120" height="58" rx="8" fill="#22c55e"/>
+  <text x="145" y="77" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#052e16">APP</text>
+  <text x="16" y="158" font-family="-apple-system, Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#e6edf3">${escapeHtml(t)}</text>
+  <rect x="16" y="168" width="122" height="22" rx="11" fill="#21262d" stroke="#30363d"/>
+  <text x="77" y="183" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#7ee787">Open Source</text>
+  <text x="16" y="208" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#8b949e">Explore Repo &#8594;</text>
+</svg>`
+        },
+        {
+          id: "badge_svg",
+          name: "Badge Strip (SVG)",
+          path: "assets/badges.svg",
+          desc: "3-badge SVG row for skills, tools, or achievements.",
+          make: (t) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 140" width="600" height="140">
+  <rect width="600" height="140" rx="12" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+  <g transform="translate(110,64)"><circle r="30" fill="#14532d" stroke="#4ade80" stroke-width="3"/><text y="5" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#fff">DEV</text><text y="48" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#e6edf3">${escapeHtml(t.slice(0, 14))}</text></g>
+  <g transform="translate(300,64)"><circle r="30" fill="#1e3a8a" stroke="#60a5fa" stroke-width="3"/><text y="5" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#fff">OSS</text><text y="48" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#e6edf3">Open Source</text></g>
+  <g transform="translate(490,64)"><circle r="30" fill="#7c2d12" stroke="#fb923c" stroke-width="3"/><text y="5" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#fff">100%</text><text y="48" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" fill="#e6edf3">Offline Ready</text></g>
+</svg>`
+        },
+        {
+          id: "readme_proj",
+          name: "Project README.md",
+          path: "README.md",
+          desc: "Clean open-source project README with live demo link & license.",
+          make: (t, u) => `# ${t}\n\nShort description of what **${t}** does.\n\n## Features\n- 100% offline & zero external dependencies\n- Fast, lightweight, and open source\n\n## Usage\nVisit \`https://${u}.github.io/${t.toLowerCase().replace(/[^a-z0-9]+/g, "-")}/\` or open \`index.html\` locally in your browser.\n\n## License\nMIT License\n`
+        },
+        {
+          id: "index_html",
+          name: "Offline App (index.html)",
+          path: "index.html",
+          desc: "Responsive dark/light single-file HTML starter page.",
+          make: (t, u) => `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(t)}</title>\n  <style>\n    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0d1117; color: #e6edf3; display: grid; place-items: center; min-height: 100vh; margin: 0; }\n    main { max-width: 620px; padding: 32px; border: 1px solid #30363d; border-radius: 12px; background: #161b22; text-align: center; }\n    h1 { color: #7ee787; }\n  </style>\n</head>\n<body>\n  <main>\n    <h1>${escapeHtml(t)}</h1>\n    <p>Built by <strong>@${escapeHtml(u)}</strong> — runs 100% offline.</p>\n  </main>\n</body>\n</html>\n`
+        },
+        {
+          id: "mit_license",
+          name: "MIT LICENSE",
+          path: "LICENSE",
+          desc: "Standard MIT License dated 2026.",
+          make: (_, u) => `MIT License\n\nCopyright (c) 2026 ${u}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n`
+        },
+        {
+          id: "gitignore",
+          name: ".gitignore",
+          path: ".gitignore",
+          desc: "Standard OS & editor ignore rules.",
+          make: () => `.DS_Store\nThumbs.db\n*.log\nnode_modules/\n.vscode/\n`
+        },
+        {
+          id: "gh_pages_yml",
+          name: "GitHub Pages Action",
+          path: ".github/workflows/pages.yml",
+          desc: "Auto-deploy static files to GitHub Pages on push to main.",
+          make: () => `name: Deploy GitHub Pages\non:\n  push:\n    branches: ["main"]\npermissions:\n  contents: read\n  pages: write\n  id-token: write\njobs:\n  deploy:\n    environment:\n      name: github-pages\n      url: \${{ steps.deployment.outputs.page_url }}\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/configure-pages@v5\n      - uses: actions/upload-pages-artifact@v3\n        with:\n          path: "."\n      - id: deployment\n        uses: actions/deploy-pages@v4\n`
+        },
+        {
+          id: "git_push_block",
+          name: "Git Init & Push Block",
+          isScript: true,
+          path: "shell-block",
+          desc: "Adds a bash block to git init, commit, and push to origin main.",
+          make: (t, u) => `# ---------- Git init & push ----------\ngit init\ngit add -A\ngit commit -m "Update ${t}" || true\ngit branch -M main\ngit remote set-url origin "https://github.com/${u}/${t.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.git" 2>/dev/null || git remote add origin "https://github.com/${u}/${t.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.git"\ngit push -u origin main`
+        }
+      ];
+
+      function populateTemplateGrid() {
+        const grid = $("tplGrid");
+        grid.innerHTML = TEMPLATES.map((tpl) => `
+          <div class="tpl-card" data-tpl="${tpl.id}">
+            <strong>${escapeHtml(tpl.name)}</strong>
+            <code>${escapeHtml(tpl.path)}</code>
+            <span>${escapeHtml(tpl.desc)}</span>
+          </div>`).join("");
+        grid.querySelectorAll("[data-tpl]").forEach((card) => {
+          card.addEventListener("click", () => {
+            const tpl = TEMPLATES.find((x) => x.id === card.dataset.tpl);
+            if (!tpl) return;
+            const title = $("tplTitleInput").value.trim() || "My Project";
+            const user = $("tplUserInput").value.trim() || "shaiksalmankhan";
+
+            if (!state.loaded) {
+              loadScript(`#!/usr/bin/env bash\nset -euo pipefail\n`, "generated-bundle.sh");
+            }
+            pushUndo();
+            const content = tpl.make(title, user);
+            if (tpl.isScript) {
+              const seg = { id: nextId("sh"), type: "script", text: content };
+              state.segments.push(seg);
+              state.selectedId = seg.id;
+            } else {
+              let path = tpl.path;
+              let n = 1;
+              while (state.segments.some((s) => s.type === "file" && s.path === path)) {
+                const dot = tpl.path.lastIndexOf(".");
+                path = dot > 0 ? `${tpl.path.slice(0, dot)}-${n}${tpl.path.slice(dot)}` : `${tpl.path}-${n}`;
+                n++;
+              }
+              const seg = {
+                id: nextId("file"), type: "file", path, rawPath: path, op: ">",
+                delim: "EOF", quoted: true, indentStrip: false, encoding: "text",
+                style: "cat_gt_heredoc", mime: getMime(path), headerComment: `# ---------- ${path} ----------`,
+                content, isNew: true
+              };
+              // Insert before final git push block if one exists
+              const lastIdx = state.segments.length - 1;
+              if (lastIdx >= 0 && state.segments[lastIdx].type === "script" && /git\s+push/i.test(state.segments[lastIdx].text)) {
+                state.segments.splice(lastIdx, 0, seg);
+              } else {
+                state.segments.push(seg);
+              }
+              state.selectedId = seg.id;
+            }
+            markDirty();
+            renderSidebar();
+            renderMain();
+            closeModal("tplModal");
+            showToast(`Added ${tpl.name}`);
+          });
+        });
+      }
+      populateTemplateGrid();
+
+      // ========================
+      // FILE IMPORT / REPLACE
+      // ========================
+      async function openShFile(file) {
+        if (state.loaded && state.dirty && !confirm("You have unsaved changes. Open a new .sh file and discard them?")) return;
+        const text = await file.text();
+        loadScript(text, file.name);
+        showToast(`Loaded ${file.name}`);
+      }
+
+      function loadDemoScript() {
+        if (state.loaded && state.dirty && !confirm("Replace current edits with demo push-profile.sh?")) return;
+        const raw = base64ToUtf8(DEMO_SH_B64);
+        loadScript(raw, "push-profile.sh");
+        showToast("Loaded push-profile.sh demo!");
+      }
+
+      function queueLocalFilesToAdd(fileList) {
+        const files = Array.from(fileList);
+        if (files.length === 0) return;
+        // If single .sh dropped when nothing loaded OR dropped onto empty state, open it!
+        if (files.length === 1 && /\.sh$/i.test(files[0].name)) {
+          openShFile(files[0]);
+          return;
+        }
+        if (!state.loaded) {
+          loadScript(`#!/usr/bin/env bash\nset -euo pipefail\n`, "bundle.sh");
+        }
+        state.pendingUploadFiles = files;
+        const hasImages = files.some((f) => f.type.startsWith("image/") || /\.(svg|png|jpe?g|webp|gif|ico)$/i.test(f.name));
+        $("uploadPrefix").value = hasImages && files.every((f) => f.type.startsWith("image/") || /\.(svg|png|jpe?g|webp|gif|ico)$/i.test(f.name)) ? "assets/" : "";
+        $("uploadFileSummary").textContent = `Adding ${files.length} file${files.length > 1 ? "s" : ""}: ${files.map((f) => f.name).join(", ")}`;
+        openModal("uploadFolderModal");
+      }
+
+      async function commitPendingUploads() {
+        let prefix = $("uploadPrefix").value.trim().replace(/^\.\//, "").replace(/^\/+/, "");
+        if (prefix && !prefix.endsWith("/")) prefix += "/";
+        const overwrite = $("uploadOverwrite").checked;
+
+        pushUndo();
+        let lastSegId = null;
+        for (const f of state.pendingUploadFiles) {
+          const isBinImg = isBinaryImageExt(f.name);
+          const isSvg = /\.svg$/i.test(f.name);
+          const targetPath = normalizePath(prefix + f.name);
+          let content, encoding;
+          if (isBinImg) {
+            const buf = await f.arrayBuffer();
+            content = wrapBase64(arrayBufferToBase64(buf));
+            encoding = "base64";
+          } else {
+            content = (await f.text()).replace(/\r\n?/g, "\n");
+            encoding = "text";
+          }
+
+          const existing = overwrite ? state.segments.find((s) => s.type === "file" && s.path === targetPath) : null;
+          if (existing) {
+            existing.content = content;
+            existing.encoding = encoding;
+            existing.mime = getMime(targetPath);
+            existing.style = encoding === "base64" ? "base64_heredoc" : "cat_gt_heredoc";
+            lastSegId = existing.id;
+          } else {
+            const seg = {
+              id: nextId("file"), type: "file", path: targetPath, rawPath: targetPath,
+              op: ">", delim: "EOF", quoted: true, indentStrip: false,
+              encoding, style: encoding === "base64" ? "base64_heredoc" : "cat_gt_heredoc",
+              mime: getMime(targetPath), headerComment: `# ---------- ${targetPath} ----------`,
+              content, isNew: true
+            };
+            const lastIdx = state.segments.length - 1;
+            if (lastIdx >= 0 && state.segments[lastIdx].type === "script" && /git\s+push/i.test(state.segments[lastIdx].text)) {
+              state.segments.splice(lastIdx, 0, seg);
+            } else {
+              state.segments.push(seg);
+            }
+            lastSegId = seg.id;
+          }
+        }
+        state.pendingUploadFiles = [];
+        closeModal("uploadFolderModal");
+        if (lastSegId) state.selectedId = lastSegId;
+        markDirty();
+        renderSidebar();
+        renderMain();
+        showToast("Files added to .sh script!");
+      }
+
+      $("replaceImgInput").addEventListener("change", async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (!f || !state.replaceTargetId) return;
+        const seg = state.segments.find((s) => s.id === state.replaceTargetId);
+        if (!seg) return;
+
+        const oldPath = seg.path;
+        const isSvg = /\.svg$/i.test(f.name);
+        const isBin = isBinaryImageExt(f.name);
+        const newExt = (f.name.split(".").pop() || "png").toLowerCase();
+        const dir = oldPath.includes("/") ? oldPath.slice(0, oldPath.lastIndexOf("/") + 1) : "";
+        const base = oldPath.split("/").pop().replace(/\.[^.]+$/, "");
+        const newPath = `${dir}${base}.${newExt}`;
+
+        pushUndo();
+        if (isSvg) {
+          seg.encoding = "text";
+          seg.style = "cat_gt_heredoc";
+          seg.content = (await f.text()).replace(/\r\n?/g, "\n");
+        } else if (isBin) {
+          seg.encoding = "base64";
+          seg.style = "base64_heredoc";
+          seg.content = wrapBase64(arrayBufferToBase64(await f.arrayBuffer()));
+        } else {
+          showToast("Unsupported image format.");
+          return;
+        }
+        seg.path = newPath;
+        seg.mime = getMime(newPath);
+        if (newPath !== oldPath) {
+          seg.headerComment = `# ---------- ${newPath} ----------`;
+          if (confirm(`Image format changed (${oldPath} → ${newPath}).\nUpdate references to "${oldPath}" in README/HTML files too?`)) {
+            for (const other of state.segments) {
+              if (other.type === "file" && other.encoding === "text") {
+                other.content = other.content.split(oldPath).join(newPath);
+              }
+            }
+          }
+        }
+        markDirty();
+        renderSidebar();
+        renderMain();
+        showToast(`Replaced image with ${f.name}`);
+      });
+
+      // ========================
+      // FIND & REPLACE
+      // ========================
+      function countMatchesIn(str, needle, matchCase) {
+        if (!needle) return 0;
+        const h = matchCase ? str : str.toLowerCase();
+        const n = matchCase ? needle : needle.toLowerCase();
+        let count = 0, pos = 0;
+        while ((pos = h.indexOf(n, pos)) !== -1) { count++; pos += n.length; }
+        return count;
+      }
+
+      function updateFindCount() {
+        const needle = $("findQuery").value;
+        const matchCase = $("findCase").checked;
+        const incScript = $("findIncludeBase64").checked;
+        if (!needle) {
+          $("findCount").textContent = "0 matches";
+          $("findPreview").innerHTML = "";
+          return;
+        }
+        let total = 0;
+        const hits = [];
+        for (const seg of state.segments) {
+          if (seg.type === "file" && seg.encoding === "text") {
+            const c = countMatchesIn(seg.content, needle, matchCase);
+            if (c > 0) { total += c; hits.push(`<div>• <code>${escapeHtml(seg.path)}</code>: ${c}</div>`); }
+          } else if (seg.type === "script" && incScript) {
+            const c = countMatchesIn(seg.text, needle, matchCase);
+            if (c > 0) { total += c; hits.push(`<div>• <em>Shell block</em>: ${c}</div>`); }
+          }
+        }
+        $("findCount").textContent = `${total} match${total === 1 ? "" : "es"}`;
+        $("findPreview").innerHTML = hits.join("");
+      }
+
+      ["findQuery", "findCase", "findIncludeBase64"].forEach((id) => {
+        $(id).addEventListener("input", updateFindCount);
+        $(id).addEventListener("change", updateFindCount);
+      });
+
+      $("replaceAllBtn").addEventListener("click", () => {
+        const needle = $("findQuery").value;
+        const rep = $("replaceQuery").value;
+        const matchCase = $("findCase").checked;
+        const incScript = $("findIncludeBase64").checked;
+        if (!needle) return;
+
+        const escRe = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(escRe, matchCase ? "g" : "gi");
+
+        pushUndo();
+        let total = 0;
+        for (const seg of state.segments) {
+          if (seg.type === "file" && seg.encoding === "text") {
+            seg.content = seg.content.replace(re, () => { total++; return rep; });
+          } else if (seg.type === "script" && incScript) {
+            seg.text = seg.text.replace(re, () => { total++; return rep; });
+          }
+        }
+        markDirty();
+        renderSidebar();
+        renderMain();
+        updateFindCount();
+        showToast(`Replaced ${total} occurrence${total === 1 ? "" : "s"}.`);
+      });
+
+      // ========================
+      // EXPORT & LINT CHECKS
+      // ========================
+      function getExportOptions() {
+        return {
+          shebang: $("expShebang").checked,
+          headers: $("expHeaders").checked,
+          autoMkdir: $("expAutoMkdir").checked,
+          macBase64: $("expMacBase64").checked
+        };
+      }
+
+      function refreshExportModal() {
+        const out = serializeScript(getExportOptions());
+        const fname = $("exportFilename").value.trim() || "updated.sh";
+        $("exportRunCmd").value = `chmod +x "${fname}" && bash "${fname}"`;
+        const lines = out.split("\n");
+        $("exportPreview").value = lines.slice(0, 120).join("\n") + (lines.length > 120 ? `\n... (${lines.length - 120} more lines)` : "");
+
+        const checks = [];
+        checks.push({ t: "ok", m: `LF (\\n) line endings enforced (${lines.length} lines, ${formatBytes(new TextEncoder().encode(out).length)}) — safe for Linux, macOS & Git Bash.` });
+        if (out.startsWith("#!")) checks.push({ t: "ok", m: "Shebang header present." });
+        else checks.push({ t: "warn", m: "No #!/usr/bin/env bash shebang — recommended to enable above." });
+
+        // Check for heredoc delimiter auto-upgrades
+        for (const seg of state.segments) {
+          if (seg.type === "file") {
+            const pref = seg.delim || "EOF";
+            const chosen = pickSafeDelimiter(seg.content, pref);
+            if (chosen !== pref) {
+              checks.push({ t: "warn", m: `"${seg.path}" contains literal "${pref}" — auto-switched delimiter to "${chosen}" on export.` });
+            }
+          }
+        }
+
+        // Check broken relative image refs in Markdown/HTML
+        const missing = [];
+        for (const seg of state.segments) {
+          if (seg.type === "file" && (isMarkdownFile(seg) || isHtmlFile(seg))) {
+            const re = /src\s*=\s*["']([^"']+)["']/gi;
+            let mm;
+            while ((mm = re.exec(seg.content)) !== null) {
+              const ref = mm[1];
+              if (/^(https?:|data:)/i.test(ref)) continue;
+              if (!getFileByRelPath(ref)) missing.push(`${seg.path} → ${ref}`);
+            }
+          }
+        }
+        if (missing.length > 0) {
+          checks.push({ t: "warn", m: `Referenced local asset(s) not found in bundle: ${missing.slice(0, 4).join(", ")}` });
+        } else {
+          checks.push({ t: "ok", m: "All local image references resolve to embedded files in this .sh." });
+        }
+
+        $("exportLint").innerHTML = checks.map((c) =>
+          `<div class="lint-item ${c.t}"><span>${c.t === "ok" ? "&#9989;" : "&#9888;&#65039;"}</span><span>${escapeHtml(c.m)}</span></div>`
+        ).join("");
+      }
+
+      ["expShebang", "expHeaders", "expAutoMkdir", "expMacBase64", "exportFilename"].forEach((id) => {
+        $(id).addEventListener("change", refreshExportModal);
+        $(id).addEventListener("input", refreshExportModal);
+      });
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadTextFile(text, filename, mime = "text/plain;charset=utf-8") {
+        triggerBlobDownload(new Blob([text], { type: mime }), filename);
+      }
+
+      async function copyText(text, msg = "Copied!") {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(msg);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(msg);
+        }
+      }
+
+      // ========================
+      // WIRE GLOBAL BUTTONS
+      // ========================
+      $("openShBtn").addEventListener("click", () => $("shFileInput").click());
+      $("shFileInput").addEventListener("change", (e) => {
+        if (e.target.files[0]) openShFile(e.target.files[0]);
+        e.target.value = "";
+      });
+
+      $("pasteShBtn").addEventListener("click", () => openModal("pasteModal"));
+      $("pasteConfirmBtn").addEventListener("click", () => {
+        const raw = $("pasteTextarea").value;
+        if (!raw.trim()) { showToast("Paste a script first."); return; }
+        loadScript(raw, $("pasteFileName").value.trim() || "script.sh");
+        closeModal("pasteModal");
+        showToast("Script loaded!");
+      });
+
+      $("loadDemoBtn").addEventListener("click", loadDemoScript);
+      $("addTplBtn").addEventListener("click", () => openModal("tplModal"));
+      $("addAssetBtn").addEventListener("click", () => $("addFilesInput").click());
+      $("addFilesInput").addEventListener("change", (e) => {
+        if (e.target.files.length) queueLocalFilesToAdd(e.target.files);
+        e.target.value = "";
+      });
+      $("uploadConfirmBtn").addEventListener("click", commitPendingUploads);
+
+      $("newCustomBtn").addEventListener("click", () => {
+        $("newFilePath").value = "";
+        openModal("newFileModal");
+      });
+      $("newFileConfirmBtn").addEventListener("click", () => {
+        const path = normalizePath($("newFilePath").value);
+        if (!path) { showToast("Enter a file path."); return; }
+        if (!state.loaded) loadScript(`#!/usr/bin/env bash\nset -euo pipefail\n`, "bundle.sh");
+        const dSel = $("newFileDelim").value;
+        pushUndo();
+        const seg = {
+          id: nextId("file"), type: "file", path, rawPath: path, op: ">",
+          delim: dSel === "EOF_UNQUOTED" ? "EOF" : dSel,
+          quoted: dSel !== "EOF_UNQUOTED", indentStrip: false, encoding: "text",
+          style: "cat_gt_heredoc", mime: getMime(path), headerComment: `# ---------- ${path} ----------`,
+          content: "", isNew: true
+        };
+        const lastIdx = state.segments.length - 1;
+        if (lastIdx >= 0 && state.segments[lastIdx].type === "script" && /git\s+push/i.test(state.segments[lastIdx].text)) {
+          state.segments.splice(lastIdx, 0, seg);
+        } else {
+          state.segments.push(seg);
+        }
+        state.selectedId = seg.id;
+        markDirty();
+        renderSidebar();
+        renderMain();
+        closeModal("newFileModal");
+        showToast(`Created ${path}`);
+      });
+
+      $("undoBtn").addEventListener("click", () => {
+        if (state.undoStack.length === 0) return;
+        state.redoStack.push(snapshotSegments());
+        state.segments = state.undoStack.pop();
+        updateUndoRedoButtons();
+        markDirty();
+        renderSidebar();
+        renderMain();
+        showToast("Undid last change.");
+      });
+
+      $("redoBtn").addEventListener("click", () => {
+        if (state.redoStack.length === 0) return;
+        state.undoStack.push(snapshotSegments());
+        state.segments = state.redoStack.pop();
+        updateUndoRedoButtons();
+        markDirty();
+        renderSidebar();
+        renderMain();
+        showToast("Redid change.");
+      });
+
+      $("findBtn").addEventListener("click", () => {
+        openModal("findModal");
+        updateFindCount();
+        $("findQuery").focus();
+      });
+
+      $("exportBtn").addEventListener("click", () => {
+        const base = state.fileName.replace(/\.sh$/i, "");
+        $("exportFilename").value = `${base}-updated.sh`;
+        refreshExportModal();
+        openModal("exportModal");
+      });
+
+      $("exportDownloadBtn").addEventListener("click", () => {
+        const out = serializeScript(getExportOptions());
+        const fname = ($("exportFilename").value.trim() || "updated.sh");
+        downloadTextFile(out, fname.endsWith(".sh") ? fname : `${fname}.sh`, "text/x-shellscript;charset=utf-8");
+        showToast(`Exported ${fname}`);
+      });
+
+      $("exportCopyBtn").addEventListener("click", () => {
+        copyText(serializeScript(getExportOptions()), "Copied full .sh to clipboard!");
+      });
+
+      $("exportPreviewHtmlBtn").addEventListener("click", () => {
+        const target = state.segments.find((s) => s.type === "file" && /(^|\/)README\.md$/i.test(s.path))
+          || state.segments.find((s) => s.type === "file" && /(^|\/)index\.html?$/i.test(s.path));
+        if (!target) { showToast("Add a README.md or index.html first."); return; }
+        downloadStandalonePreviewHtml(target);
+      });
+
+      $("sidebarSearch").addEventListener("input", (e) => {
+        state.filter = e.target.value;
+        renderSidebar();
+      });
+
+      // Global Drag & Drop
+      let dragDepth = 0;
+      window.addEventListener("dragenter", (e) => {
+        e.preventDefault();
+        dragDepth++;
+        $("dragOverlay").classList.add("show");
+      });
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) $("dragOverlay").classList.remove("show");
+      });
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        $("dragOverlay").classList.remove("show");
+        if (e.dataTransfer && e.dataTransfer.files.length > 0) {
+          queueLocalFilesToAdd(e.dataTransfer.files);
+        }
+      });
+
+      // Initial render
+      renderSidebar();
+      renderMain();
+      updateTopStatus();
+    })();
+  </script>
+</body>
+</html>
